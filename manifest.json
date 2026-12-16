@@ -1,7 +1,7 @@
 {
   "name": "GeoSnap — Fotos Georreferenciadas",
   "short_name": "GeoSnap",
-  "description": "Fotos georreferenciadas com carimbo transparente, logo e exportação JPEG e PDF.",
+  "description": "Fotos georreferenciadas com carimbo transparente, logo e exportação JPEG e PDF. Funciona completamente offline após instalar.",
   "id": ".",
   "start_url": ".",
   "scope": ".",

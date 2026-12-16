@@ -24,6 +24,7 @@
     }
     function mkReportarErro(mensagem, detalhe) {
       try {
+        if (navigator.onLine === false) return; /* offline: nada sai do aparelho */
         mensagem = texto(mensagem).slice(0, 500);
         if (!mensagem) mensagem = "Erro sem mensagem";
         detalhe = texto(detalhe).slice(0, 2000);
@@ -1086,8 +1087,8 @@
     })();
   </script>
 
-<style id="geosnap-v2-css">
-/* ===== GeoSnap v2 — repaginada: bonito, responsivo, tela toda ===== */
+<style id="geosnap-v3-css">
+/* ===== GeoSnap v3 — repaginada, tela toda e completamente offline após instalar ===== */
 :root{--gold:#d4af37;--gold-2:#f5d76e;--radius-lg:18px;--radius-md:14px;--radius-sm:11px}
 html{height:100%;-webkit-text-size-adjust:100%}
 body{min-height:100dvh;background:
@@ -1138,6 +1139,19 @@ button,a,input,select,textarea,label{-webkit-tap-highlight-color:transparent}
 }
 @media(max-width:420px){.row-2{grid-template-columns:1fr}.brand-sub{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* v3: mapa sem internet — grade de coordenadas no lugar do mapa visual */
+.map-offline-box{position:absolute;inset:0;z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:28px;text-align:center;
+  background:
+    linear-gradient(rgba(125,211,252,.14) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(125,211,252,.14) 1px,transparent 1px),
+    radial-gradient(600px 300px at 50% 40%,rgba(14,165,233,.18),transparent 65%),#08101f;
+  background-size:44px 44px,44px 44px,100% 100%,100% 100%}
+.map-offline-box .map-offline-pin{font-size:42px;line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+.map-offline-box strong{font-size:16px;color:#f8fafc}
+.map-offline-box p{margin:0;max-width:460px;line-height:1.55}
+.map-tiles-aviso{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:650;max-width:92%;
+  background:rgba(7,11,20,.93);border:1px solid rgba(245,158,11,.65);color:#fde68a;border-radius:999px;
+  padding:7px 14px;font-size:12px;font-weight:700;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -1355,6 +1369,16 @@ function main(){
   $("mk-gate-back-link").addEventListener("click", function(){ show("mk-gate-login"); });
   $("mk-gate-fbtn").addEventListener("click", pedirReset);
   show("mk-gate-check");
+  if(navigator.onLine === false){
+    /* Completamente offline: decide só pelo último estado guardado no aparelho,
+       sem esperar a rede. Sessão válida entra; login já conhecido entra pela
+       tela de login (conferido no cache); sem login conhecido, abre normal. */
+    var cOff = lsGet(TRAVA_KEY) || {};
+    if(cOff.travado === true){ show("mk-gate-locked"); return; }
+    if(sessaoValida()){ liberar(); return; }
+    if(cOff.temLogin === true){ show("mk-gate-login"); return; }
+    liberar(); return;
+  }
   fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 5000)
     .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
     .then(function(rows){ return !!(rows && rows[0] && rows[0].travado === true); })
@@ -1436,18 +1460,13 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="brand">
         <div class="brand-icon">GT</div>
         <div>
-          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v2</span></h1>
-          <p class="brand-sub">Editor Canvas (Recorte &amp; Limpeza) • Carimbo Transparente • Logo • JPEG &amp; PDF</p>
+          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v3</span></h1>
+          <p class="brand-sub">Editor Canvas • Carimbo Transparente • Logo • JPEG &amp; PDF • Funciona offline após instalar</p>
         </div>
       </div>
 
       <div class="topbar-actions">
         <span id="statusRede" class="pill pill-online">Online</span>
-        <button id="btnBackupJson" type="button" class="btn btn-secondary btn-sm">Backup JSON</button>
-        <label for="inputImportarJson" class="btn btn-secondary btn-sm">
-          Restaurar JSON
-          <input id="inputImportarJson" type="file" accept=".json,application/json" class="hidden" />
-        </label>
         <button id="btnLimparTudo" type="button" class="btn btn-danger btn-sm">Limpar Tudo</button>
       </div>
     </div>
@@ -1699,9 +1718,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         <div class="map-wrapper">
           <div id="mapaPrincipal"></div>
           <div id="mapaOfflineBox" class="map-offline-box hidden">
-            <strong>Mapa visual indisponível no momento.</strong>
-            <p>Você pode continuar digitando Latitude (Y) e Longitude (X) ou usando "Usar meu GPS".</p>
+            <div class="map-offline-pin">📍</div>
+            <strong>Sem internet: mapa visual indisponível.</strong>
+            <p>O sistema continua funcionando offline: tire ou escolha as fotos, use
+            <strong>"Usar meu GPS"</strong> ou digite Latitude (Y) e Longitude (X),
+            salve e baixe as fotos normalmente. As ruas já vistas antes podem
+            continuar aparecendo quando a internet voltar.</p>
           </div>
+          <div id="mapaTilesAviso" class="map-tiles-aviso hidden">Sem internet: mostrando só as ruas já guardadas no aparelho</div>
           <div class="map-hud">
             Y (Lat): <span id="hudLat">-23.100800</span> &nbsp;|&nbsp; X (Lng): <span id="hudLng">-45.706900</span>
           </div>
@@ -1887,6 +1911,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       const elLinkGoogleMapsPreview = document.getElementById('linkGoogleMapsPreview');
       const elBtnAlternarMapaSatelite = document.getElementById('btnAlternarMapaSatelite');
       const elMapaOfflineBox = document.getElementById('mapaOfflineBox');
+      const elMapaTilesAviso = document.getElementById('mapaTilesAviso');
 
       // Galeria e Lote
       const elGridRegistros = document.getElementById('gridRegistros');
@@ -1906,8 +1931,6 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
       // Topo
       const elStatusRede = document.getElementById('statusRede');
-      const elBtnBackupJson = document.getElementById('btnBackupJson');
-      const elInputImportarJson = document.getElementById('inputImportarJson');
       const elBtnLimparTudo = document.getElementById('btnLimparTudo');
 
       // =====================================================================
@@ -3002,7 +3025,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       function inicializarMapaLeaflet() {
         if (mapaPronto) return;
         if (typeof window.L === 'undefined') {
-          if (window.__leafletFailed) {
+          if (window.__leafletFailed || !navigator.onLine) {
             elMapaOfflineBox.classList.remove('hidden');
           }
           return;
@@ -3028,6 +3051,21 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           });
 
           tileOsm.addTo(map);
+          var errosTile = 0;
+          function aoErrarTile() {
+            errosTile++;
+            if (!navigator.onLine && errosTile >= 3 && elMapaTilesAviso) {
+              elMapaTilesAviso.classList.remove('hidden');
+            }
+          }
+          function aoCarregarTile() {
+            errosTile = 0;
+            if (elMapaTilesAviso) elMapaTilesAviso.classList.add('hidden');
+          }
+          tileOsm.on('tileerror', aoErrarTile);
+          tileSat.on('tileerror', aoErrarTile);
+          tileOsm.on('tileload', aoCarregarTile);
+          tileSat.on('tileload', aoCarregarTile);
           layerSalvos = L.layerGroup().addTo(map);
 
           markerAtivo = L.marker([DEFAULT_LAT, DEFAULT_LNG], {
@@ -3077,7 +3115,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
 
       async function resolverEnderecoPorCoordenadas(lat, lng) {
-        if (!navigator.onLine) return;
+        if (!navigator.onLine) {
+          elTextoEnderecoResolvido.textContent = 'Sem internet: endereço não identificado agora — as coordenadas valem e a foto baixa normal.';
+          return;
+        }
         elTextoEnderecoResolvido.textContent = 'Identificando endereço do ponto...';
         try {
           const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
@@ -3301,7 +3342,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           }
         }
 
-        // 2) Sem share de arquivo: abrir a aba do WhatsApp JÁ no clique
+        // 2) Offline sem compartilhamento nativo: baixa a imagem e fica no
+        //    sistema (o wa.me não abre sem internet).
+        if (!navigator.onLine) {
+          dispararDownload(reg.fotoDataUrl, nomeJpeg);
+          mostrarToast('Sem internet: imagem baixada no aparelho. Envie no WhatsApp quando a conexão voltar.', 'info');
+          return;
+        }
+        // 3) Sem share de arquivo: abrir a aba do WhatsApp JÁ no clique
         //    (window.open depois de await é bloqueado como popup).
         const abaWhats = window.open('', '_blank');
         // Baixa a imagem de verdade (Blob) e tenta copiar p/ colar com Ctrl+V.
@@ -3703,7 +3751,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
 
       // =====================================================================
-      // 11. EVENTOS GERAIS, SALVAMENTO EM LOTE E BACKUP
+      // 11. EVENTOS GERAIS E SALVAMENTO EM LOTE
       // =====================================================================
       elInputCamera.addEventListener('change', function (e) {
         adicionarArquivosNaFila(e.target.files);
@@ -4023,48 +4071,6 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         mostrarToast(qtd + ' registro(s) excluído(s).', 'info');
       });
 
-      // Backup & Restauração JSON
-      elBtnBackupJson.addEventListener('click', function () {
-        if (registros.length === 0) {
-          mostrarToast('Não há registros salvos para exportar.', 'warning');
-          return;
-        }
-        const blob = new Blob([JSON.stringify(registros, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        dispararDownload(url, 'geotag_studio_backup_' + Date.now() + '.json');
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-        mostrarToast('Backup JSON exportado!', 'success');
-      });
-
-      elInputImportarJson.addEventListener('change', function (e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async function (ev) {
-          try {
-            const lista = JSON.parse(ev.target.result);
-            if (!Array.isArray(lista)) throw new Error('JSON inválido');
-            let importados = 0;
-            for (let i = 0; i < lista.length; i++) {
-              const item = lista[i];
-              if (item && typeof item.lat === 'number' && typeof item.lng === 'number') {
-                if (!item.id) item.id = 'imp_' + Date.now() + '_' + i;
-                await salvarRegistroDB(item);
-                importados++;
-              }
-            }
-            registros = await listarRegistrosDB();
-            renderizarGaleria();
-            atualizarMarcadoresSalvosMapa();
-            mostrarToast(importados + ' registro(s) restaurado(s)!', 'success');
-          } catch (err) {
-            mostrarToast('Arquivo JSON inválido.', 'error');
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
       elBtnLimparTudo.addEventListener('click', async function () {
         if (registros.length === 0) {
           mostrarToast('A galeria já está vazia.', 'info');
@@ -4095,8 +4101,32 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         }
       }
 
-      window.addEventListener('online', atualizarStatusRede);
-      window.addEventListener('offline', atualizarStatusRede);
+      window.addEventListener('online', function () {
+        atualizarStatusRede();
+        if (elMapaTilesAviso) elMapaTilesAviso.classList.add('hidden');
+        if (!mapaPronto) {
+          if (typeof window.L !== 'undefined') {
+            elMapaOfflineBox.classList.add('hidden');
+            inicializarMapaLeaflet();
+          } else if (!window.__leafletRetry) {
+            window.__leafletRetry = true;
+            var sLeaf = document.createElement('script');
+            sLeaf.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+            sLeaf.onload = function () {
+              window.__leafletLoaded = true;
+              elMapaOfflineBox.classList.add('hidden');
+              inicializarMapaLeaflet();
+            };
+            sLeaf.onerror = function () { window.__leafletRetry = false; };
+            document.head.appendChild(sLeaf);
+          }
+        }
+      });
+      window.addEventListener('offline', function () {
+        atualizarStatusRede();
+        if (!mapaPronto) elMapaOfflineBox.classList.remove('hidden');
+        mostrarToast('Sem internet: o GeoSnap continua funcionando offline.', 'info');
+      });
       window.addEventListener('geotag:libs-updated', inicializarMapaLeaflet);
 
       // =====================================================================
@@ -4134,9 +4164,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
-  });
+  /* Registra já na abertura (não espera o load) para o sistema ficar
+     completamente offline o quanto antes após a primeira visita/instalação. */
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+    .then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); })
+    .catch(function () {});
+}
+if (navigator.storage && navigator.storage.persist) {
+  /* Pede ao navegador para não apagar cache/registros do aparelho. */
+  navigator.storage.persist().catch(function () {});
 }
 </script>
 <script>
