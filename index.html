@@ -1,8 +1,81 @@
+<!-- Sistema desenvolvido por Claudinho Maceió -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- REPÓRTER DE ERROS — Central MK (tabela erros_mk no Supabase): avisa a Central quando algo quebra neste aplicativo. Não mostra nada na tela e nunca trava o aplicativo. -->
+<script>
+(function () {
+  try {
+    if (window.__mkReporterErros) return;
+    window.__mkReporterErros = true;
+    var SISTEMA = "geosnap";
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var enviados = 0;
+    var ultimos = {};
+    function texto(v) {
+      try {
+        if (v === null || v === undefined) return "";
+        if (typeof v === "string") return v;
+        if (v && v.message) return String(v.message);
+        return String(v);
+      } catch (e) { return ""; }
+    }
+    function mkReportarErro(mensagem, detalhe) {
+      try {
+        mensagem = texto(mensagem).slice(0, 500);
+        if (!mensagem) mensagem = "Erro sem mensagem";
+        detalhe = texto(detalhe).slice(0, 2000);
+        if (detalhe.indexOf("mkReportarErro") !== -1 || mensagem.indexOf("erros_mk") !== -1) return;
+        var agora = Date.now();
+        var chave = "m:" + mensagem;
+        if (ultimos[chave] && agora - ultimos[chave] < 60000) return;
+        if (enviados >= 20) return;
+        ultimos[chave] = agora;
+        enviados++;
+        var corpo = {
+          sistema: SISTEMA,
+          login: null,
+          mensagem: mensagem,
+          detalhe: detalhe || null,
+          pagina: (window.location && window.location.href) || null
+        };
+        var p = fetch(SB_URL + "/rest/v1/erros_mk", {
+          method: "POST",
+          keepalive: true,
+          headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify(corpo)
+        });
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+    window.addEventListener("error", function (ev) {
+      try {
+        var erro = ev && ev.error;
+        var msg = (ev && ev.message) || texto(erro);
+        var det = (erro && erro.stack) || ((ev && ev.filename) ? (ev.filename + ":" + (ev.lineno || "") + ":" + (ev.colno || "")) : "");
+        mkReportarErro(msg, det);
+      } catch (e) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      try {
+        var r = ev && ev.reason;
+        mkReportarErro(texto(r) || "Promessa rejeitada sem mensagem", (r && r.stack) || texto(r));
+      } catch (e) {}
+    });
+  } catch (e) {}
+})();
+</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GeoSnap" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
   <title>GeoTag Studio PRO — Registro Georreferenciado de Imagens</title>
 
   <!-- Fonte Inter -->
@@ -1012,8 +1085,314 @@
       );
     })();
   </script>
+
+<style id="geosnap-v2-css">
+/* ===== GeoSnap v2 — repaginada: bonito, responsivo, tela toda ===== */
+:root{--gold:#d4af37;--gold-2:#f5d76e;--radius-lg:18px;--radius-md:14px;--radius-sm:11px}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{min-height:100dvh;background:
+  radial-gradient(1100px 520px at 85% -10%,rgba(14,165,233,.20),transparent 60%),
+  radial-gradient(900px 480px at -10% 0%,rgba(212,175,55,.13),transparent 55%),
+  linear-gradient(180deg,#0a1122 0%,var(--bg-body) 340px);
+  padding-bottom:env(safe-area-inset-bottom)}
+.topbar{padding:calc(10px + env(safe-area-inset-top)) clamp(12px,2.5vw,28px) 10px;
+  background:rgba(8,13,26,.88);border-bottom:1px solid rgba(212,175,55,.35);
+  box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.topbar-inner{max-width:none;width:100%}
+.brand-icon{background:linear-gradient(135deg,#111,#2a2103);color:var(--gold-2);
+  border:1px solid rgba(212,175,55,.65);box-shadow:0 4px 16px rgba(212,175,55,.25)}
+.brand-title{font-size:clamp(17px,2.4vw,22px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mk-version-badge{background:#f59e0b;color:#111827;font-size:14px;font-weight:900;
+  padding:2px 12px;border-radius:999px;letter-spacing:.02em;box-shadow:0 2px 10px rgba(245,158,11,.45)}
+.brand-sub{font-size:clamp(11px,1.6vw,13px)}
+.container{max-width:none;width:100%;margin:0;padding:clamp(12px,2.2vw,26px);gap:clamp(14px,2vw,24px)}
+.workspace-grid{grid-template-columns:minmax(360px,540px) minmax(0,1fr);gap:clamp(14px,2vw,24px)}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 42%),var(--bg-surface);
+  border:1px solid rgba(148,163,184,.22);border-radius:var(--radius-lg);
+  padding:clamp(14px,2vw,22px);box-shadow:0 16px 40px rgba(0,0,0,.42)}
+.panel-title{font-size:clamp(15px,2vw,18px)}
+.input,.select,.textarea{border-radius:var(--radius-sm);padding:11px 12px;min-height:44px}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.22)}
+.btn{min-height:44px;border-radius:var(--radius-sm);touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+button,a,input,select,textarea,label{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid rgba(245,215,110,.75);outline-offset:2px}
+/* mapa grande ocupando a altura da tela no desktop */
+.map-wrapper{border-radius:var(--radius-md);border-color:rgba(148,163,184,.3)}
+@media(min-width:1041px){
+  .workspace-grid>.panel:last-child{position:sticky;top:86px}
+  .map-wrapper{height:calc(100dvh - 250px);min-height:480px}
+}
+.cards-grid,.gallery-grid{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+.footer{padding:20px 16px calc(26px + env(safe-area-inset-bottom));text-align:center}
+.footer .mk-credito{display:block;margin-top:6px;color:var(--gold-2);font-weight:700}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#334155;border-radius:8px}
+@media(max-width:1040px){.workspace-grid{grid-template-columns:1fr}
+  .map-wrapper{height:min(58dvh,560px);min-height:340px}}
+@media(max-width:640px){
+  .topbar-actions{width:100%}.topbar-actions .btn{flex:1}
+  .input,.select,.textarea{font-size:16px} /* sem zoom automático no celular */
+  .row-2,.upload-buttons{grid-template-columns:1fr 1fr}
+  .map-wrapper{height:52dvh;min-height:300px}
+  .panel{padding:14px}
+}
+@media(max-width:420px){.row-2{grid-template-columns:1fr}.brand-sub{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
+<!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
+<style>
+#mk-gate{position:fixed;inset:0;z-index:2147483647;background:#0b1220;color:#e8ecf4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#mk-gate *{box-sizing:border-box}
+#mk-gate .mk-box{width:100%;max-width:360px;background:#111a2e;border:1px solid #d4af37;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#mk-gate h1{font-size:20px;margin:0 0 6px;color:#f5d76e}
+#mk-gate p{font-size:14px;color:#aab4c8;margin:0 0 14px;line-height:1.5}
+#mk-gate input{width:100%;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0a0f1e;color:#fff;font-size:16px;margin-bottom:10px}
+#mk-gate button{width:100%;padding:12px;border-radius:10px;border:none;background:#d4af37;color:#111;font-weight:bold;font-size:16px;cursor:pointer}
+#mk-gate button:disabled{opacity:.5;cursor:not-allowed}
+#mk-gate .mk-link{background:none;border:none;color:#7fb3ff;font-size:13px;cursor:pointer;margin-top:12px;padding:6px;width:auto}
+#mk-gate .mk-err{color:#ff8a8a;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-ok{color:#7be495;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-logo{font-size:40px;margin-bottom:8px}
+#mk-gate .mk-spin{width:34px;height:34px;border:3px solid #33415e;border-top-color:#d4af37;border-radius:50%;margin:14px auto;animation:mkspin 1s linear infinite}
+@keyframes mkspin{to{transform:rotate(360deg)}}
+</style>
+<div id="mk-gate" role="dialog" aria-label="Acesso restrito">
+  <div class="mk-box" id="mk-gate-check">
+    <div class="mk-logo">🔒</div>
+    <h1>Verificando acesso...</h1>
+    <div class="mk-spin"></div>
+    <p>Um momento, conferindo com a Central.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-locked" style="display:none">
+    <div class="mk-logo">⛔</div>
+    <h1>Sistema travado</h1>
+    <p>Este sistema foi travado pelo administrador. Fale com o Claudinho para liberar o acesso.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-login" style="display:none">
+    <div class="mk-logo">🔐</div>
+    <h1>Entrar no sistema</h1>
+    <p>Digite seu login e sua senha para continuar.</p>
+    <input id="mk-gate-user" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-pass" type="password" placeholder="Senha" autocomplete="current-password">
+    <div class="mk-err" id="mk-gate-err"></div>
+    <button id="mk-gate-btn" type="button">Entrar</button>
+    <button class="mk-link" id="mk-gate-forgot-link" type="button">Esqueci a senha</button>
+  </div>
+  <div class="mk-box" id="mk-gate-forgot" style="display:none">
+    <div class="mk-logo">🔑</div>
+    <h1>Esqueci a senha</h1>
+    <p>Digite seu login e uma nova senha. O administrador precisa aprovar na Central.</p>
+    <input id="mk-gate-fuser" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-fpass" type="password" placeholder="Nova senha" autocomplete="new-password">
+    <div class="mk-err" id="mk-gate-ferr"></div>
+    <div class="mk-ok" id="mk-gate-fok"></div>
+    <button id="mk-gate-fbtn" type="button">Pedir nova senha</button>
+    <button class="mk-link" id="mk-gate-back-link" type="button">Voltar para o login</button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var APP = "geosnap";
+var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var SES_KEY = "mk-sessao-" + APP;
+var TRAVA_KEY = "mk-trava-" + APP;
+var LOGINS_KEY = "mk-logins-" + APP;
+var BLOQ_KEY = "mk-bloq-" + APP;
+var SES_HORAS = 12;
+var MAX_TENT = 5;
+var BLOQ_MIN = 15;
+function $(id){ return document.getElementById(id); }
+function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function show(id){ ["mk-gate-check","mk-gate-locked","mk-gate-login","mk-gate-forgot"].forEach(function(x){ var el = $(x); if(el) el.style.display = (x === id) ? "" : "none"; }); }
+function liberar(){ var g = $("mk-gate"); if(g) g.style.display = "none"; }
+function headers(){ return { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" }; }
+function fetchTimeout(url, opts, ms){
+  var c = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var t = null;
+  if(c){ t = setTimeout(function(){ try { c.abort(); } catch(e){} }, ms || 5000); }
+  var o = opts || {};
+  if(c) o.signal = c.signal;
+  return fetch(url, o).then(function(r){ if(t) clearTimeout(t); return r; }, function(e){ if(t) clearTimeout(t); throw e; });
+}
+function sha256hex(str){
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  return Promise.reject(new Error("SHA-256 indisponivel"));
+}
+function temSistema(sistemas, codigo){
+  if(!sistemas) return false;
+  return String(sistemas).split(",").map(function(s){ return s.trim(); }).indexOf(codigo) !== -1;
+}
+/* Administrador mestre: admin===true na Central OU login claudinho entra em
+   qualquer sistema, independente da lista sistemas (senha continua obrigatoria)
+   e ve todas as abas (a lista abas["<codigo>"] nao se aplica a ele). */
+function ehAdmin(registro, login){
+  if(!registro) return false;
+  if(registro.admin === true) return true;
+  var l = String(registro.login || login || "").trim().toLowerCase();
+  return l === "claudinho";
+}
+/* Pede a coluna admin; se ela ainda nao existir no banco (HTTP de erro),
+   repete automaticamente o mesmo pedido sem a coluna. Falha de rede
+   (sem internet) NAO cai aqui: propaga para o cache offline de sempre. */
+function fetchLogins(urlComAdmin, urlSemAdmin){
+  return fetchTimeout(urlComAdmin, { headers: headers() }, 5000)
+    .then(function(r){
+      if(r.ok) return r.json();
+      return fetchTimeout(urlSemAdmin, { headers: headers() }, 5000)
+        .then(function(r2){ if(!r2.ok) throw new Error("http " + r2.status); return r2.json(); });
+    });
+}
+function sessaoValida(){
+  var s = lsGet(SES_KEY);
+  return !!(s && s.nome && s.exp && Date.now() < s.exp);
+}
+function bloqueioAtivo(){
+  var b = lsGet(BLOQ_KEY);
+  if(b && b.ate && Date.now() < b.ate){ return Math.ceil((b.ate - Date.now()) / 60000); }
+  if(b && b.ate && Date.now() >= b.ate){ lsDel(BLOQ_KEY); }
+  return 0;
+}
+function registrarFalha(){
+  var b = lsGet(BLOQ_KEY) || { n: 0, ate: 0 };
+  b.n = (b.n || 0) + 1;
+  if(b.n >= MAX_TENT){ b.ate = Date.now() + BLOQ_MIN * 60000; b.n = 0; }
+  lsSet(BLOQ_KEY, b);
+  return bloqueioAtivo();
+}
+function validarLogin(registro, senhaHash, login){
+  if(!registro) return false;
+  if(registro.ativo !== true) return false;
+  if(!ehAdmin(registro, login) && !temSistema(registro.sistemas, APP)) return false;
+  return String(registro.senha_hash || "") === String(senhaHash || "");
+}
+function entrar(){
+  var mins = bloqueioAtivo();
+  var errEl = $("mk-gate-err");
+  if(mins > 0){ errEl.textContent = "Muitas tentativas erradas. Tente novamente em " + mins + " min."; return; }
+  var login = ($("mk-gate-user").value || "").trim().toLowerCase();
+  var senha = $("mk-gate-pass").value || "";
+  if(!login || !senha){ errEl.textContent = "Digite o login e a senha."; return; }
+  var btn = $("mk-gate-btn");
+  btn.disabled = true; btn.textContent = "Entrando...";
+  errEl.textContent = "";
+  sha256hex(login + "|" + senha).then(function(hash){
+    return fetchLogins(
+        SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login,senha_hash,sistemas,ativo,nome,admin",
+        SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login,senha_hash,sistemas,ativo,nome")
+      .then(function(rows){
+        var reg = (rows && rows[0]) || null;
+        if(validarLogin(reg, hash, login)){ return { ok: true, nome: reg.nome, admin: ehAdmin(reg, login) }; }
+        return { ok: false };
+      })
+      .catch(function(){
+        var cache = lsGet(LOGINS_KEY) || [];
+        var reg2 = null;
+        for(var i = 0; i < cache.length; i++){ if(cache[i].login === login){ reg2 = cache[i]; break; } }
+        if(reg2 && validarLogin(reg2, hash, login)){ return { ok: true, nome: reg2.nome, admin: ehAdmin(reg2, login), offline: true }; }
+        if(!reg2){ throw new Error("sem-conexao"); }
+        return { ok: false };
+      });
+  }).then(function(res){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(res && res.ok){
+      lsSet(SES_KEY, { login: login, nome: res.nome, admin: res.admin === true, exp: Date.now() + SES_HORAS * 3600 * 1000 });
+      liberar();
+    } else {
+      var m = registrarFalha();
+      if(m > 0){ errEl.textContent = "Login ou senha errados. Aparelho bloqueado por " + BLOQ_MIN + " minutos."; }
+      else { errEl.textContent = "Login ou senha errados."; }
+    }
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(e && e.message === "sem-conexao"){ errEl.textContent = "Sem internet. Verifique a conexao e tente novamente."; }
+    else { errEl.textContent = "Nao consegui verificar. Tente novamente."; }
+  });
+}
+function pedirReset(){
+  var login = ($("mk-gate-fuser").value || "").trim().toLowerCase();
+  var nova = $("mk-gate-fpass").value || "";
+  var errEl = $("mk-gate-ferr"), okEl = $("mk-gate-fok");
+  errEl.textContent = ""; okEl.textContent = "";
+  if(!login || !nova){ errEl.textContent = "Digite o login e a nova senha."; return; }
+  if(nova.length < 4){ errEl.textContent = "A nova senha precisa ter ao menos 4 caracteres."; return; }
+  var btn = $("mk-gate-fbtn");
+  btn.disabled = true; btn.textContent = "Enviando...";
+  fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){
+      if(!rows || !rows.length){ throw new Error("login-nao-encontrado"); }
+      return sha256hex(login + "|" + nova);
+    })
+    .then(function(hash){
+      return fetchTimeout(SB_URL + "/rest/v1/reset_solicitacoes", { method: "POST", headers: headers(), body: JSON.stringify({ login: login, nova_senha_hash: hash, status: "pendente" }) }, 5000);
+    })
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r; })
+    .then(function(){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      okEl.textContent = "Pedido enviado. O administrador precisa aprovar na Central.";
+    })
+    .catch(function(e){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      if(e && e.message === "login-nao-encontrado"){ errEl.textContent = "Login nao encontrado."; }
+      else { errEl.textContent = "Sem internet ou erro ao enviar. Tente novamente."; }
+    });
+}
+function main(){
+  $("mk-gate-btn").addEventListener("click", entrar);
+  $("mk-gate-user").addEventListener("keydown", function(e){ if(e.key === "Enter"){ $("mk-gate-pass").focus(); } });
+  $("mk-gate-pass").addEventListener("keydown", function(e){ if(e.key === "Enter"){ entrar(); } });
+  $("mk-gate-forgot-link").addEventListener("click", function(){ show("mk-gate-forgot"); });
+  $("mk-gate-back-link").addEventListener("click", function(){ show("mk-gate-login"); });
+  $("mk-gate-fbtn").addEventListener("click", pedirReset);
+  show("mk-gate-check");
+  fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){ return !!(rows && rows[0] && rows[0].travado === true); })
+    .catch(function(){ return null; })
+    .then(function(travado){
+      var cache = lsGet(TRAVA_KEY) || {};
+      if(travado === null){ travado = cache.travado === true; }
+      if(travado === true){
+        lsSet(TRAVA_KEY, { travado: true, temLogin: cache.temLogin === true, ts: Date.now() });
+        show("mk-gate-locked");
+        return;
+      }
+      if(sessaoValida()){ liberar(); return; }
+      return fetchLogins(
+          SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome,admin",
+          SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome")
+        .then(function(rows){
+          /* Cache offline guarda tambem o administrador (com o campo admin),
+             para ele entrar sem internet. A trava dormente continua igual:
+             so acorda se houver login comum DESTE sistema; o administrador
+             sozinho nao tranca um sistema que estava abrindo normal. */
+          var lista = (rows || []).filter(function(x){ return temSistema(x.sistemas, APP) || ehAdmin(x); });
+          var temLogin = (rows || []).some(function(x){ return temSistema(x.sistemas, APP); });
+          lsSet(TRAVA_KEY, { travado: false, temLogin: temLogin, ts: Date.now() });
+          if(temLogin){ lsSet(LOGINS_KEY, lista); show("mk-gate-login"); }
+          else { lsDel(LOGINS_KEY); liberar(); }
+        })
+        .catch(function(){
+          var c2 = lsGet(TRAVA_KEY) || {};
+          if(c2.temLogin === true){ show("mk-gate-login"); }
+          else { liberar(); }
+        });
+    })
+    .catch(function(){ liberar(); });
+}
+try { main(); } catch(e){ try { liberar(); } catch(e2){} }
+})();
+</script>
 
   <!-- Notificações Toast -->
   <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
@@ -1057,7 +1436,7 @@
       <div class="brand">
         <div class="brand-icon">GT</div>
         <div>
-          <h1 class="brand-title">GeoTag Studio PRO</h1>
+          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v2</span></h1>
           <p class="brand-sub">Editor Canvas (Recorte &amp; Limpeza) • Carimbo Transparente • Logo • JPEG &amp; PDF</p>
         </div>
       </div>
@@ -1388,6 +1767,7 @@
 
   <footer class="footer">
     GeoTag Studio PRO — Editor Canvas (Recorte &amp; Limpeza Inteligente) • Carimbo Transparente • Exportação JPEG &amp; PDF
+    <span class="mk-credito">Desenvolvido por Claudinho Maceió</span>
   </footer>
 
   <script>
@@ -3751,5 +4131,38 @@
       }
     })();
   </script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+<script>
+/* Rastreador de uso — Central de Uso MK (Supabase) */
+(function(){
+  var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+  var APP = "geosnap";
+  var device = null;
+  try {
+    device = localStorage.getItem("mk-device-id");
+    if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mk-device-id", device); }
+  } catch(e){ device = "anon"; }
+  function log(event){
+    if (navigator.onLine === false) return;
+    try {
+      var body = { app: APP, event: event, device: device };
+      var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+      fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: hdrs, body: JSON.stringify(body) }).catch(function(){});
+    } catch(e){}
+  }
+  window.__mkLogUso = log;
+  if(document.readyState === "complete"){ log("abriu"); }
+  else { window.addEventListener("load", function(){ log("abriu"); }); }
+})();
+
+</script>
 </body>
 </html>
