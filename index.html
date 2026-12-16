@@ -1477,7 +1477,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">GT</div>
         <div class="brand-text">
-          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v4</span></h1>
+          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v5</span></h1>
           <p class="brand-sub">Editor Canvas • Carimbo Transparente • Logo • JPEG &amp; PDF • Funciona offline após instalar</p>
         </div>
       </div>
@@ -4216,6 +4216,51 @@ if (navigator.storage && navigator.storage.persist) {
   else { window.addEventListener("load", function(){ log("abriu"); }); }
 })();
 
+</script>
+
+<!-- Tutorial em vídeo v5: botão fixo + modal, narração formal -->
+<style>
+#mkTutorialBtn{position:fixed;right:16px;bottom:16px;z-index:9998;background:#f5b301;color:#111827;border:0;border-radius:999px;padding:13px 18px;font:700 15px system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.35);cursor:pointer}
+#mkTutorialBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#mkTutorialModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.88);padding:16px;box-sizing:border-box}
+#mkTutorialModal.aberto{display:flex}
+.mk-tutorial-card{width:min(430px,100%);max-height:94dvh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(245,179,1,.55);border-radius:20px;padding:16px;box-sizing:border-box;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.mk-tutorial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mk-tutorial-head h2{margin:0;font:800 19px system-ui,sans-serif}
+#mkTutorialFechar{background:#1e293b;color:#fff;border:1px solid #475569;border-radius:999px;padding:8px 13px;font:700 14px system-ui,sans-serif;cursor:pointer}
+#mkTutorialVideo{display:block;width:100%;aspect-ratio:9/16;max-height:68dvh;background:#000;border-radius:14px}
+.mk-tutorial-passos{margin:14px 0 2px;padding-left:22px;font:500 14px/1.55 system-ui,sans-serif;color:#e2e8f0}
+</style>
+<button id="mkTutorialBtn" type="button" aria-haspopup="dialog">🎬 Tutorial em vídeo</button>
+<div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
+  <div class="mk-tutorial-card">
+    <div class="mk-tutorial-head">
+      <h2 id="mkTutorialTitulo">Tutorial em vídeo</h2>
+      <button id="mkTutorialFechar" type="button">Fechar</button>
+    </div>
+    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-geosnap.mp4"></video>
+    <ol class="mk-tutorial-passos">
+      <li>Abra o sistema e toque em Câmera para registrar a imagem no local.</li>
+      <li>Confira o carimbo automático com data, hora e localização.</li>
+      <li>Confirme o ponto no mapa com Usar meu GPS.</li>
+      <li>Toque em Salvar Registro para guardar a foto carimbada.</li>
+      <li>Envie pelo WhatsApp ou baixe em JPEG/PDF. Após instalar, funciona sem internet.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById("mkTutorialBtn");
+  var modal=document.getElementById("mkTutorialModal");
+  var fechar=document.getElementById("mkTutorialFechar");
+  var video=document.getElementById("mkTutorialVideo");
+  function abrir(){modal.classList.add("aberto");var p=video.play();if(p&&p.catch)p.catch(function(){});fechar.focus();}
+  function fecharModal(){modal.classList.remove("aberto");video.pause();btn.focus();}
+  btn.addEventListener("click",abrir);
+  fechar.addEventListener("click",fecharModal);
+  modal.addEventListener("click",function(e){if(e.target===modal)fecharModal();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("aberto"))fecharModal();});
+})();
 </script>
 </body>
 </html>
