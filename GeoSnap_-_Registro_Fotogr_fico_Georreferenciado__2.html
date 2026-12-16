@@ -1,0 +1,2998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoSnap — Fotos Georreferenciadas, JPEG &amp; PDF</title>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS (com fallback automático caso CDN falhe) -->
+  <link
+    id="leaflet-css"
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-panel: #111827;
+      --bg-panel-alt: #0d1320;
+      --bg-input: #070b12;
+      --border-subtle: #1f2937;
+      --border-strong: #334155;
+      --accent: #0ea5e9;
+      --accent-hover: #38bdf8;
+      --accent-text: #04101a;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Cabeçalho */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #0d1320;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #0284c7;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Container Principal */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Painéis */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .panel-desc {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Campos e Labels */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .input-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 58px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-search {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Botões */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #273549;
+    }
+
+    .btn-success {
+      background: #059669;
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #10b981;
+    }
+
+    .btn-indigo {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+
+    .btn-indigo:hover:not(:disabled) {
+      background: #6366f1;
+    }
+
+    .btn-danger {
+      background: #991b1b;
+      color: #fecaca;
+      border-color: #b91c1c;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 11.5px;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 13.5px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent-hover);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Upload e Preview da Foto */
+    .upload-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .preview-box {
+      position: relative;
+      background: var(--bg-input);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      min-height: 170px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .preview-empty {
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 14px 6px;
+    }
+
+    .preview-empty strong {
+      display: block;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .preview-img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: var(--radius-sm);
+      object-fit: contain;
+      cursor: zoom-in;
+      display: block;
+    }
+
+    .preview-clear-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preview-clear-btn:hover {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .thumbs-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      width: 100%;
+      margin-top: 8px;
+      padding-bottom: 2px;
+    }
+
+    .thumb-item {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 2px solid var(--border-strong);
+      padding: 0;
+      background: #000;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .thumb-item.active {
+      border-color: var(--accent-hover);
+    }
+
+    .thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .helper-text {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      min-height: 16px;
+    }
+
+    .helper-highlight {
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    /* Sub-bloco Carimbo & Logo */
+    .stamp-box {
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stamp-box-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-hover);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .logo-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 7px 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .logo-preview-thumb {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      background: #1e293b;
+      border-radius: 4px;
+      padding: 2px;
+    }
+
+    /* Mapa */
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .map-frame {
+      position: relative;
+      width: 100%;
+      height: 490px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #070b12;
+      z-index: 1;
+    }
+
+    @media (max-width: 640px) {
+      .map-frame {
+        height: 360px;
+      }
+    }
+
+    #mapaPrincipal {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-coords-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 500;
+      background: rgba(9, 13, 22, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .map-fallback-msg {
+      padding: 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    /* Status Pill */
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .status-online {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .status-offline {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .count-badge {
+      background: rgba(14, 165, 233, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(14, 165, 233, 0.4);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Galeria & Seleção em Massa */
+    .gallery-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .gallery-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bulk-bar {
+      position: sticky;
+      bottom: 14px;
+      z-index: 30;
+      background: #131c31;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card.selected {
+      border-color: var(--accent-hover);
+      box-shadow: 0 0 0 1px var(--accent-hover);
+    }
+
+    .card-media {
+      position: relative;
+      height: 190px;
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .card-no-img {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .card-select-label {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 3;
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .card-coord-tag {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      z-index: 3;
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #7dd3fc;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .card-date {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .card-address {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .card-obs {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .card-footer {
+      padding: 10px 14px 14px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-panel-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-meta-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .empty-box {
+      background: var(--bg-panel);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Toast & Modais */
+    .toast-stack {
+      position: fixed;
+      top: 68px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: #111827;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
+
+    .toast-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(3, 7, 18, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-box.sm {
+      max-width: 420px;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-input);
+      flex: 1;
+    }
+
+    .modal-body.text-mode {
+      display: block;
+      background: var(--bg-panel);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .modal-body img {
+      max-width: 100%;
+      max-height: 68vh;
+      border-radius: var(--radius-sm);
+      object-fit: contain;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg-panel-alt);
+    }
+
+    .footer {
+      text-align: center;
+      padding: 18px 16px 28px;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+
+  <!-- Carregamento seguro de Leaflet JS e jsPDF com fallback automático -->
+  <script>
+    (function loadExternalScripts() {
+      const cssEl = document.getElementById('leaflet-css');
+      if (cssEl) {
+        cssEl.onerror = function () {
+          const fb = document.createElement('link');
+          fb.rel = 'stylesheet';
+          fb.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+          document.head.appendChild(fb);
+        };
+      }
+
+      function injectScript(urls, onReady, onAllFailed) {
+        let idx = 0;
+        function tryNext() {
+          if (idx >= urls.length) {
+            if (typeof onAllFailed === 'function') onAllFailed();
+            return;
+          }
+          const s = document.createElement('script');
+          s.src = urls[idx++];
+          s.async = false;
+          s.onload = function () {
+            if (typeof onReady === 'function') onReady();
+            window.dispatchEvent(new Event('geosnap:libs-ready'));
+          };
+          s.onerror = tryNext;
+          document.head.appendChild(s);
+        }
+        tryNext();
+      }
+
+      injectScript(
+        [
+          'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+          'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'
+        ],
+        function () {
+          window.__leafletReady = true;
+        },
+        function () {
+          window.__leafletLoadFailed = true;
+          window.dispatchEvent(new Event('geosnap:libs-ready'));
+        }
+      );
+
+      injectScript(
+        [
+          'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+          'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+        ],
+        function () {
+          window.__jspdfReady = true;
+        },
+        function () {
+          window.__jspdfLoadFailed = true;
+        }
+      );
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- Notificações Toast -->
+  <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Modal Confirmação -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle" class="modal-title">Confirmar ação</h3>
+        <button id="confirmCloseX" type="button" class="btn btn-secondary btn-sm">✕</button>
+      </div>
+      <div id="confirmMessage" class="modal-body text-mode">Tem certeza?</div>
+      <div class="modal-footer">
+        <button id="confirmCancel" type="button" class="btn btn-secondary btn-sm">Cancelar</button>
+        <button id="confirmOk" type="button" class="btn btn-danger btn-sm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Visualização da Foto Carimbada -->
+  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="previewModalTitle" class="modal-title">Prévia da Imagem Carimbada</h3>
+        <button id="previewModalClose" type="button" class="btn btn-secondary btn-sm">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <img id="previewModalImg" src="" alt="Imagem com carimbo transparente" />
+      </div>
+      <div class="modal-footer">
+        <button id="previewModalJpg" type="button" class="btn btn-success btn-sm">Baixar JPEG</button>
+        <button id="previewModalPdf" type="button" class="btn btn-indigo btn-sm">Baixar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">XY</div>
+        <div>
+          <h1 class="brand-title">GeoSnap — Fotos Georreferenciadas</h1>
+          <p class="brand-sub">Carimbo transparente • Logo • Seleção em massa • Exportação JPEG &amp; PDF</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="statusConexao" class="status-pill status-online">Online</span>
+        <button id="btnExportarJson" type="button" class="btn btn-secondary btn-sm">Backup JSON</button>
+        <label for="inputImportarJson" class="btn btn-secondary btn-sm">
+          Restaurar JSON
+          <input id="inputImportarJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="btnLimparTudo" type="button" class="btn btn-danger btn-sm">Limpar Tudo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Seção Principal: Formulário + Mapa -->
+    <section class="main-grid">
+
+      <!-- Coluna Esquerda: Foto, Carimbo Transparente/Logo e Localização -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">1. Foto, Carimbo e Localização</h2>
+            <p class="panel-desc">Adicione 1 ou várias fotos e defina o ponto no mapa ou por CEP/endereço.</p>
+          </div>
+          <span id="badgeQtdFila" class="count-badge hidden">0 fotos</span>
+        </div>
+
+        <form id="formRegistro" novalidate>
+          <!-- Upload Foto(s) -->
+          <div class="form-group">
+            <label class="field-label">Imagem(ns) do Registro</label>
+            <div class="upload-buttons">
+              <label for="inputCamera" class="btn btn-secondary">
+                <span>Câmera</span>
+                <input id="inputCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label for="inputGaleria" class="btn btn-primary">
+                <span>Escolher Foto(s)</span>
+                <input id="inputGaleria" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+            </div>
+
+            <div id="previewBox" class="preview-box">
+              <div id="previewPlaceholder" class="preview-empty">
+                <strong>Nenhuma foto selecionada</strong>
+                <span>Clique em "Escolher Foto(s)" ou "Câmera" para testar o carimbo ao vivo.</span>
+              </div>
+              <img id="previewImagem" src="" alt="Prévia com carimbo" class="preview-img hidden" title="Clique para ampliar" />
+              <button id="btnRemoverFoto" type="button" class="preview-clear-btn hidden">Remover</button>
+              <div id="thumbsStrip" class="thumbs-strip hidden"></div>
+            </div>
+            <div id="infoFoto" class="helper-text"></div>
+          </div>
+
+          <!-- Carimbo Transparente + Logo da Empresa/Pessoa -->
+          <div class="stamp-box">
+            <div class="stamp-box-title">
+              <span>Carimbo Transparente (Sem Tarja Preta)</span>
+              <span>Estilo Timestamp</span>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <label for="selectPosicaoCarimbo" class="field-label">Canto na Imagem</label>
+                <select id="selectPosicaoCarimbo" class="select">
+                  <option value="bottom-left">Inferior Esquerdo</option>
+                  <option value="bottom-right">Inferior Direito</option>
+                  <option value="top-left">Superior Esquerdo</option>
+                  <option value="top-right">Superior Direito</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="field-label">Ícone / Logo (Opcional)</label>
+                <div class="logo-row">
+                  <label for="inputLogoEmpresa" class="btn btn-secondary btn-sm" style="flex:1;">
+                    <span id="labelLogoStatus">Adicionar Logo</span>
+                    <input id="inputLogoEmpresa" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button id="btnRemoverLogo" type="button" class="btn btn-danger btn-sm hidden" title="Remover logo">✕</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="logoPreviewBar" class="logo-preview-bar hidden">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <img id="imgLogoMini" src="" alt="Logo salvo" class="logo-preview-thumb" />
+                <span>Logo ativo no carimbo e PDF</span>
+              </div>
+              <span class="helper-highlight">Salvo</span>
+            </div>
+          </div>
+
+          <!-- Título -->
+          <div class="form-group">
+            <label for="inputTitulo" class="field-label">Título / Identificação</label>
+            <input
+              id="inputTitulo"
+              type="text"
+              class="input"
+              placeholder="Ex.: Poste 42, Fachada Loja, Vistoria Obra..."
+            />
+          </div>
+
+          <!-- Data e Hora Automática com Edição Rápida -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="inputDataHora" class="field-label" style="margin:0;">
+                Data e Hora <span id="badgeModoDataHora" class="count-badge" style="margin-left:6px;">Automática</span>
+              </label>
+              <button id="btnDataHoraAgora" type="button" class="link-btn hidden">Voltar ao automático</button>
+            </div>
+            <div class="row-search">
+              <input
+                id="inputDataHora"
+                type="text"
+                class="input input-mono"
+                placeholder="DD/MM/AAAA HH:MM"
+                readonly
+                style="opacity: 0.92; cursor: default;"
+                title="Preenchida automaticamente — clique em Editar apenas se precisar alterar"
+              />
+              <button id="btnEditarDataHora" type="button" class="btn btn-secondary">Editar</button>
+            </div>
+          </div>
+
+          <!-- CEP ou Endereço + GPS -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="inputBuscaEndereco" class="field-label" style="margin:0;">CEP ou Endereço</label>
+              <button id="btnGpsAtual" type="button" class="link-btn">Usar meu GPS</button>
+            </div>
+            <div class="row-search">
+              <input
+                id="inputBuscaEndereco"
+                type="text"
+                class="input"
+                placeholder="Ex.: 12300-000 ou Rua XV de Novembro, Centro"
+              />
+              <button id="btnBuscarLocal" type="button" class="btn btn-primary">Buscar</button>
+            </div>
+            <div id="enderecoResolvidoTexto" class="helper-text"></div>
+          </div>
+
+          <!-- Coordenadas X / Y -->
+          <div class="form-group">
+            <label class="field-label">Coordenadas (Latitude Y / Longitude X)</label>
+            <div class="row-2">
+              <div>
+                <label for="inputLat" class="field-label" style="font-size:11px;color:#7dd3fc;">Latitude (Eixo Y)</label>
+                <input id="inputLat" type="number" step="any" class="input input-mono" value="-23.100800" required />
+              </div>
+              <div>
+                <label for="inputLng" class="field-label" style="font-size:11px;color:#7dd3fc;">Longitude (Eixo X)</label>
+                <input id="inputLng" type="number" step="any" class="input input-mono" value="-45.706900" required />
+              </div>
+            </div>
+          </div>
+
+          <!-- Observação -->
+          <div class="form-group">
+            <label for="inputObservacao" class="field-label">Observações (Opcional)</label>
+            <textarea id="inputObservacao" class="textarea" placeholder="Detalhes adicionais do registro..."></textarea>
+          </div>
+
+          <button id="btnSalvarRegistro" type="submit" class="btn btn-primary btn-full">
+            Salvar Registro
+          </button>
+        </form>
+      </div>
+
+      <!-- Coluna Direita: Mapa Interativo -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">2. Mapa Interativo (X / Y)</h2>
+            <p class="panel-desc">Clique no mapa ou arraste o marcador azul para definir a localização exata.</p>
+          </div>
+
+          <div class="map-toolbar">
+            <button id="btnAlternarCamada" type="button" class="btn btn-secondary btn-sm">Satélite</button>
+            <a
+              id="linkPreviewGoogleMaps"
+              href="https://www.google.com/maps?q=-23.100800,-45.706900"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary btn-sm"
+            >
+              Google Maps
+            </a>
+          </div>
+        </div>
+
+        <div class="map-frame">
+          <div id="mapaPrincipal"></div>
+          <div id="mapaFallback" class="map-fallback-msg hidden">
+            <strong>Mapa indisponível no momento.</strong>
+            <p>Você ainda pode digitar Latitude (Y) e Longitude (X) manualmente ao lado ou usar "Usar meu GPS".</p>
+          </div>
+          <div class="map-coords-badge">
+            Y: <span id="badgeLat">-23.100800</span> | X: <span id="badgeLng">-45.706900</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Seção Inferior: Registros Salvos e Seleção em Massa -->
+    <section class="panel">
+      <div class="gallery-header">
+        <div>
+          <h2 class="panel-title">
+            3. Registros Salvos <span id="contadorRegistros" class="count-badge">0</span>
+          </h2>
+          <p class="panel-desc">Selecione vários itens para aplicar a localização atual em massa, baixar JPEGs ou gerar PDF.</p>
+        </div>
+
+        <div class="gallery-controls">
+          <button id="btnSelecionarTodos" type="button" class="btn btn-secondary btn-sm">Selecionar tudo</button>
+          <button id="btnGerarPdfGeral" type="button" class="btn btn-indigo btn-sm">PDF Completo</button>
+          <input
+            id="inputFiltroGaleria"
+            type="text"
+            class="input"
+            style="width:220px;padding:6px 10px;font-size:12px;"
+            placeholder="Filtrar por título, CEP ou local..."
+          />
+        </div>
+      </div>
+
+      <!-- Barra de Ações em Massa -->
+      <div id="barraAcoesMassa" class="bulk-bar hidden">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="count-badge"><span id="contadorSelecionados">0</span> selecionado(s)</span>
+          <button id="btnDesmarcarTodos" type="button" class="link-btn">Limpar seleção</button>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <button id="btnMassaAplicarLocal" type="button" class="btn btn-primary btn-sm">
+            Aplicar Local e Data/Hora Atuais
+          </button>
+          <button id="btnMassaBaixarJpeg" type="button" class="btn btn-success btn-sm">
+            Baixar JPEGs
+          </button>
+          <button id="btnMassaBaixarPdf" type="button" class="btn btn-indigo btn-sm">
+            Baixar PDF Selecionados
+          </button>
+          <button id="btnMassaExcluir" type="button" class="btn btn-danger btn-sm">
+            Excluir Selecionados
+          </button>
+        </div>
+      </div>
+
+      <div id="listaRegistros" class="cards-grid"></div>
+
+      <div id="estadoVazio" class="empty-box hidden">
+        <strong>Nenhum registro salvo ainda.</strong>
+        <p style="margin:6px 0 0;">Selecione uma foto, ajuste o local no mapa e clique em "Salvar Registro".</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    GeoSnap — Registro Fotográfico Georreferenciado • Carimbo Transparente • Exportação JPEG &amp; PDF
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. CONFIGURAÇÃO E ESTADO
+      // =====================================================================
+      const DB_NAME = 'GeoSnapStoreV2';
+      const DB_VERSION = 1;
+      const STORE_NAME = 'registros';
+      const CONFIG_KEY = 'geosnap_config_v2';
+      const FALLBACK_RECORDS_KEY = 'geosnap_records_fallback_v2';
+
+      const DEFAULT_LAT = -23.1008;
+      const DEFAULT_LNG = -45.7069;
+
+      let db = null;
+      let memoryFallbackRecords = [];
+      let registros = [];
+      let selecionados = new Set();
+
+      // Fila de fotos selecionadas no formulário
+      let filaFotos = []; // [{ nome, dataUrl, largura, altura }]
+      let previewAtualUrl = '';
+      let dataHoraEditadaManualmente = false;
+
+      let enderecoAtual = '';
+      let cepAtual = '';
+      let modoSatelite = false;
+
+      let config = {
+        posicao: 'bottom-left',
+        logoDataUrl: '',
+      };
+
+      // Mapa Leaflet
+      let map = null;
+      let markerAtivo = null;
+      let layerSalvos = null;
+      let tileOsm = null;
+      let tileSat = null;
+      let mapaInicializado = false;
+
+      // =====================================================================
+      // 2. ELEMENTOS DO DOM
+      // =====================================================================
+      const elForm = document.getElementById('formRegistro');
+      const elInputCamera = document.getElementById('inputCamera');
+      const elInputGaleria = document.getElementById('inputGaleria');
+      const elPreviewImagem = document.getElementById('previewImagem');
+      const elPreviewPlaceholder = document.getElementById('previewPlaceholder');
+      const elBtnRemoverFoto = document.getElementById('btnRemoverFoto');
+      const elThumbsStrip = document.getElementById('thumbsStrip');
+      const elInfoFoto = document.getElementById('infoFoto');
+      const elBadgeQtdFila = document.getElementById('badgeQtdFila');
+      const elBtnSalvarRegistro = document.getElementById('btnSalvarRegistro');
+
+      const elSelectPosicao = document.getElementById('selectPosicaoCarimbo');
+      const elInputLogo = document.getElementById('inputLogoEmpresa');
+      const elBtnRemoverLogo = document.getElementById('btnRemoverLogo');
+      const elLabelLogoStatus = document.getElementById('labelLogoStatus');
+      const elLogoPreviewBar = document.getElementById('logoPreviewBar');
+      const elImgLogoMini = document.getElementById('imgLogoMini');
+
+      const elInputTitulo = document.getElementById('inputTitulo');
+      const elInputDataHora = document.getElementById('inputDataHora');
+      const elBtnEditarDataHora = document.getElementById('btnEditarDataHora');
+      const elBtnDataHoraAgora = document.getElementById('btnDataHoraAgora');
+      const elBadgeModoDataHora = document.getElementById('badgeModoDataHora');
+      const elInputBusca = document.getElementById('inputBuscaEndereco');
+      const elBtnBuscarLocal = document.getElementById('btnBuscarLocal');
+      const elBtnGpsAtual = document.getElementById('btnGpsAtual');
+      const elEnderecoResolvido = document.getElementById('enderecoResolvidoTexto');
+      const elInputLat = document.getElementById('inputLat');
+      const elInputLng = document.getElementById('inputLng');
+      const elInputObservacao = document.getElementById('inputObservacao');
+
+      const elBadgeLat = document.getElementById('badgeLat');
+      const elBadgeLng = document.getElementById('badgeLng');
+      const elLinkPreviewMaps = document.getElementById('linkPreviewGoogleMaps');
+      const elBtnAlternarCamada = document.getElementById('btnAlternarCamada');
+      const elMapaFallback = document.getElementById('mapaFallback');
+
+      const elListaRegistros = document.getElementById('listaRegistros');
+      const elEstadoVazio = document.getElementById('estadoVazio');
+      const elContadorRegistros = document.getElementById('contadorRegistros');
+      const elInputFiltro = document.getElementById('inputFiltroGaleria');
+      const elBtnSelecionarTodos = document.getElementById('btnSelecionarTodos');
+      const elBtnGerarPdfGeral = document.getElementById('btnGerarPdfGeral');
+
+      const elBarraMassa = document.getElementById('barraAcoesMassa');
+      const elContadorSelecionados = document.getElementById('contadorSelecionados');
+      const elBtnDesmarcarTodos = document.getElementById('btnDesmarcarTodos');
+      const elBtnMassaAplicarLocal = document.getElementById('btnMassaAplicarLocal');
+      const elBtnMassaBaixarJpeg = document.getElementById('btnMassaBaixarJpeg');
+      const elBtnMassaBaixarPdf = document.getElementById('btnMassaBaixarPdf');
+      const elBtnMassaExcluir = document.getElementById('btnMassaExcluir');
+
+      const elStatusConexao = document.getElementById('statusConexao');
+      const elBtnExportarJson = document.getElementById('btnExportarJson');
+      const elInputImportarJson = document.getElementById('inputImportarJson');
+      const elBtnLimparTudo = document.getElementById('btnLimparTudo');
+
+      // =====================================================================
+      // 3. DATA E HORA AUTOMÁTICA COM EDIÇÃO RÁPIDA
+      // =====================================================================
+      function formatarDataHoraBr(dateObj) {
+        const d = dateObj instanceof Date && !isNaN(dateObj.getTime()) ? dateObj : new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + min;
+      }
+
+      function preencherDataHoraAgora(atualizarPreview) {
+        const agora = new Date();
+        const novoValor = formatarDataHoraBr(agora);
+        const mudou = elInputDataHora.value !== novoValor;
+        elInputDataHora.value = novoValor;
+        elInputDataHora.readOnly = true;
+        elInputDataHora.style.opacity = '0.92';
+        elInputDataHora.style.cursor = 'default';
+        dataHoraEditadaManualmente = false;
+        if (elBadgeModoDataHora) elBadgeModoDataHora.textContent = 'Automática';
+        if (elBtnDataHoraAgora) elBtnDataHoraAgora.classList.add('hidden');
+        if (elBtnEditarDataHora) elBtnEditarDataHora.textContent = 'Editar';
+        if (atualizarPreview && mudou && filaFotos.length > 0) {
+          atualizarPreviewFila();
+        }
+      }
+
+      // Preenche imediatamente na inicialização do script para nunca aparecer vazio
+      preencherDataHoraAgora(false);
+
+      // Atualiza automaticamente a cada 5 segundos enquanto não estiver no modo manual
+      setInterval(function () {
+        if (!dataHoraEditadaManualmente) {
+          preencherDataHoraAgora(true);
+        }
+      }, 5000);
+
+      // =====================================================================
+      // 4. NOTIFICAÇÕES E MODAIS
+      // =====================================================================
+      function mostrarToast(mensagem, tipo) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + (tipo || 'info');
+
+        const span = document.createElement('span');
+        span.textContent = mensagem;
+
+        const btnClose = document.createElement('button');
+        btnClose.type = 'button';
+        btnClose.className = 'toast-close';
+        btnClose.textContent = '✕';
+        btnClose.onclick = function () {
+          toast.remove();
+        };
+
+        toast.appendChild(span);
+        toast.appendChild(btnClose);
+        container.appendChild(toast);
+
+        setTimeout(function () {
+          if (toast.parentNode) toast.remove();
+        }, 4200);
+      }
+
+      function abrirConfirmacao(titulo, mensagem, textoBotaoOk) {
+        return new Promise(function (resolve) {
+          const modal = document.getElementById('confirmModal');
+          const elTitle = document.getElementById('confirmTitle');
+          const elMsg = document.getElementById('confirmMessage');
+          const btnOk = document.getElementById('confirmOk');
+          const btnCancel = document.getElementById('confirmCancel');
+          const btnCloseX = document.getElementById('confirmCloseX');
+
+          elTitle.textContent = titulo;
+          elMsg.textContent = mensagem;
+          btnOk.textContent = textoBotaoOk || 'Confirmar';
+          modal.classList.add('open');
+
+          function finalizar(resposta) {
+            modal.classList.remove('open');
+            btnOk.onclick = null;
+            btnCancel.onclick = null;
+            btnCloseX.onclick = null;
+            resolve(resposta);
+          }
+
+          btnOk.onclick = function () { finalizar(true); };
+          btnCancel.onclick = function () { finalizar(false); };
+          btnCloseX.onclick = function () { finalizar(false); };
+        });
+      }
+
+      let previewModalItemAtual = null;
+
+      function abrirModalImagem(item) {
+        previewModalItemAtual = item;
+        const modal = document.getElementById('previewModal');
+        const img = document.getElementById('previewModalImg');
+        const title = document.getElementById('previewModalTitle');
+
+        title.textContent = item.titulo || 'Prévia da Imagem Carimbada';
+        img.src = item.fotoDataUrl;
+        modal.classList.add('open');
+      }
+
+      document.getElementById('previewModalClose').onclick = function () {
+        document.getElementById('previewModal').classList.remove('open');
+      };
+
+      document.getElementById('previewModal').onclick = function (e) {
+        if (e.target === this) this.classList.remove('open');
+      };
+
+      document.getElementById('previewModalJpg').onclick = function () {
+        if (previewModalItemAtual) baixarRegistroJpeg(previewModalItemAtual);
+      };
+
+      document.getElementById('previewModalPdf').onclick = function () {
+        if (previewModalItemAtual) gerarPdfRegistros([previewModalItemAtual], nomeArquivoSeguro(previewModalItemAtual.titulo) + '.pdf');
+      };
+
+      // =====================================================================
+      // 5. PERSISTÊNCIA (INDEXEDDB COM FALLBACK SEGURO)
+      // =====================================================================
+      function carregarConfig() {
+        try {
+          const raw = localStorage.getItem(CONFIG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              config.posicao = parsed.posicao || 'bottom-left';
+              config.logoDataUrl = parsed.logoDataUrl || '';
+            }
+          }
+        } catch (err) {
+          console.warn('Não foi possível ler config localStorage:', err);
+        }
+
+        elSelectPosicao.value = config.posicao;
+        atualizarUiLogo();
+      }
+
+      function salvarConfig() {
+        try {
+          localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+        } catch (err) {
+          mostrarToast('Aviso: logo muito pesado para salvar nas preferências.', 'warning');
+        }
+      }
+
+      function abrirBancoDados() {
+        return new Promise(function (resolve) {
+          if (!('indexedDB' in window)) {
+            resolve(null);
+            return;
+          }
+          try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = function (e) {
+              const database = e.target.result;
+              if (!database.objectStoreNames.contains(STORE_NAME)) {
+                database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = function (e) {
+              db = e.target.result;
+              resolve(db);
+            };
+            req.onerror = function () {
+              resolve(null);
+            };
+          } catch (err) {
+            resolve(null);
+          }
+        });
+      }
+
+      function lerTodosDoBanco() {
+        return new Promise(function (resolve) {
+          if (!db) {
+            try {
+              const raw = localStorage.getItem(FALLBACK_RECORDS_KEY);
+              memoryFallbackRecords = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+              // mantém em memória
+            }
+            resolve(memoryFallbackRecords.slice());
+            return;
+          }
+          try {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = function () {
+              const lista = Array.isArray(req.result) ? req.result : [];
+              lista.sort(function (a, b) {
+                return (b.timestamp || 0) - (a.timestamp || 0);
+              });
+              resolve(lista);
+            };
+            req.onerror = function () {
+              resolve([]);
+            };
+          } catch (err) {
+            resolve([]);
+          }
+        });
+      }
+
+      function salvarItemNoBanco(item) {
+        return new Promise(function (resolve, reject) {
+          if (!db) {
+            const idx = memoryFallbackRecords.findIndex(function (r) { return r.id === item.id; });
+            if (idx >= 0) memoryFallbackRecords[idx] = item;
+            else memoryFallbackRecords.unshift(item);
+            try {
+              localStorage.setItem(FALLBACK_RECORDS_KEY, JSON.stringify(memoryFallbackRecords));
+            } catch (e) {
+              // permanece na RAM durante a sessão
+            }
+            resolve();
+            return;
+          }
+          try {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            store.put(item);
+            tx.oncomplete = function () { resolve(); };
+            tx.onerror = function () { reject(tx.error); };
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function removerItemDoBanco(id) {
+        return new Promise(function (resolve) {
+          if (!db) {
+            memoryFallbackRecords = memoryFallbackRecords.filter(function (r) { return r.id !== id; });
+            try { localStorage.setItem(FALLBACK_RECORDS_KEY, JSON.stringify(memoryFallbackRecords)); } catch (e) {}
+            resolve();
+            return;
+          }
+          try {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(id);
+            tx.oncomplete = function () { resolve(); };
+            tx.onerror = function () { resolve(); };
+          } catch (err) {
+            resolve();
+          }
+        });
+      }
+
+      function limparTodoOBanco() {
+        return new Promise(function (resolve) {
+          if (!db) {
+            memoryFallbackRecords = [];
+            try { localStorage.removeItem(FALLBACK_RECORDS_KEY); } catch (e) {}
+            resolve();
+            return;
+          }
+          try {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).clear();
+            tx.oncomplete = function () { resolve(); };
+            tx.onerror = function () { resolve(); };
+          } catch (err) {
+            resolve();
+          }
+        });
+      }
+
+      // =====================================================================
+      // 6. PROCESSAMENTO DE IMAGEM, LOGO E CARIMBO TRANSPARENTE
+      // =====================================================================
+      function carregarImagemDeDataUrl(dataUrl) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { reject(new Error('Falha ao carregar imagem')); };
+          img.src = dataUrl;
+        });
+      }
+
+      function lerArquivoComoBaseImagem(file, maxDim, qualidade, forcarPng) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onerror = function () { reject(new Error('Erro ao ler arquivo')); };
+          reader.onload = function (e) {
+            const img = new Image();
+            img.onerror = function () { reject(new Error('Arquivo de imagem inválido')); };
+            img.onload = function () {
+              let w = img.naturalWidth || img.width || 800;
+              let h = img.naturalHeight || img.height || 600;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+
+              const mime = forcarPng ? 'image/png' : 'image/jpeg';
+              const dataUrl = forcarPng ? canvas.toDataURL('image/png') : canvas.toDataURL(mime, qualidade);
+              resolve({
+                nome: file.name || 'foto.jpg',
+                dataUrl: dataUrl,
+                largura: w,
+                altura: h
+              });
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function quebrarTextoCanvas(ctx, texto, maxWidth) {
+        if (!texto) return [];
+        const palavras = String(texto).split(/\s+/);
+        const linhas = [];
+        let atual = '';
+        for (let i = 0; i < palavras.length; i++) {
+          const teste = atual ? atual + ' ' + palavras[i] : palavras[i];
+          if (ctx.measureText(teste).width <= maxWidth) {
+            atual = teste;
+          } else {
+            if (atual) linhas.push(atual);
+            atual = palavras[i];
+          }
+        }
+        if (atual) linhas.push(atual);
+        return linhas;
+      }
+
+      /**
+       * Desenha o carimbo 100% transparente (sem tarja preta), estilo CamScanner / Timestamp Camera,
+       * no canto escolhido (inferior/superior, esquerdo/direito), com contorno sutil e sombra,
+       * além do ícone/logo da empresa ou pessoa quando configurado.
+       */
+      async function aplicarCarimboTransparente(fotoBaseUrl, opcoes) {
+        const img = await carregarImagemDeDataUrl(fotoBaseUrl);
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        // Desenha a foto original limpa
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const pos = opcoes.posicao || 'bottom-left';
+        const isRight = pos.endsWith('right');
+        const isTop = pos.startsWith('top');
+
+        const escala = Math.max(w, h) / 1000;
+        const margem = Math.max(16, Math.round(24 * escala));
+        const fontMain = Math.max(13, Math.round(20 * escala));
+        const fontSub = Math.max(11, Math.round(16 * escala));
+        const lineHeight = Math.round(fontMain * 1.32);
+
+        // Monta as linhas do carimbo
+        const latStr = Number(opcoes.lat).toFixed(6);
+        const lngStr = Number(opcoes.lng).toFixed(6);
+        const dataHoraStr = opcoes.dataHora || formatarDataHoraBr(new Date());
+
+        const linhas = [];
+        linhas.push({ texto: dataHoraStr, tamanho: fontMain, negrito: true, cor: '#ffffff' });
+        linhas.push({ texto: 'Y (Lat): ' + latStr + '   X (Lng): ' + lngStr, tamanho: fontSub, negrito: true, cor: '#7dd3fc' });
+
+        if (opcoes.titulo) {
+          linhas.push({ texto: opcoes.titulo, tamanho: fontSub, negrito: true, cor: '#ffffff' });
+        }
+
+        const larguraMaxTexto = Math.round(w * 0.68);
+        ctx.font = '600 ' + fontSub + 'px Inter, Arial, sans-serif';
+
+        if (opcoes.endereco) {
+          const endQuebrado = quebrarTextoCanvas(ctx, opcoes.endereco, larguraMaxTexto).slice(0, 2);
+          endQuebrado.forEach(function (l) {
+            linhas.push({ texto: l, tamanho: fontSub, negrito: false, cor: '#f8fafc' });
+          });
+        }
+
+        if (opcoes.cep) {
+          linhas.push({ texto: 'CEP: ' + opcoes.cep, tamanho: fontSub, negrito: false, cor: '#e2e8f0' });
+        }
+
+        const alturaTotalTexto = linhas.length * lineHeight;
+
+        // Carrega logo se existir
+        let logoImg = null;
+        let logoW = 0;
+        let logoH = 0;
+        const gapLogo = Math.round(12 * escala);
+
+        if (opcoes.logoDataUrl) {
+          try {
+            logoImg = await carregarImagemDeDataUrl(opcoes.logoDataUrl);
+            const maxLogo = Math.min(Math.max(42, Math.round(alturaTotalTexto * 0.92)), Math.round(w * 0.16));
+            const ratio = (logoImg.naturalWidth || 1) / (logoImg.naturalHeight || 1);
+            if (ratio >= 1) {
+              logoW = maxLogo;
+              logoH = Math.round(maxLogo / ratio);
+            } else {
+              logoH = maxLogo;
+              logoW = Math.round(maxLogo * ratio);
+            }
+          } catch (e) {
+            logoImg = null;
+          }
+        }
+
+        const blocoY = isTop ? margem : (h - margem - alturaTotalTexto);
+        let textX = isRight ? (w - margem) : margem;
+
+        // Posiciona logo ao lado externo do texto conforme o alinhamento
+        if (logoImg) {
+          const logoY = blocoY + Math.max(0, Math.round((alturaTotalTexto - logoH) / 2));
+          const logoX = isRight ? (w - margem - logoW) : margem;
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          ctx.shadowBlur = Math.max(4, Math.round(6 * escala));
+          ctx.shadowOffsetX = 1;
+          ctx.shadowOffsetY = 1;
+          ctx.drawImage(logoImg, logoX, logoY, logoW, logoH);
+          ctx.restore();
+
+          textX = isRight ? (logoX - gapLogo) : (logoX + logoW + gapLogo);
+        }
+
+        // Desenha texto transparente direto na foto com contorno escuro fino + sombra nítida
+        ctx.save();
+        ctx.textAlign = isRight ? 'right' : 'left';
+        ctx.textBaseline = 'top';
+        ctx.lineJoin = 'round';
+        ctx.miterLimit = 2;
+
+        linhas.forEach(function (linha, idx) {
+          const y = blocoY + idx * lineHeight;
+          ctx.font = (linha.negrito ? '700 ' : '500 ') + linha.tamanho + 'px Inter, Arial, sans-serif';
+
+          // Contorno escuro sutil para leitura perfeita em céu claro ou parede branca
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+          ctx.shadowBlur = Math.max(3, Math.round(5 * escala));
+          ctx.shadowOffsetX = 1;
+          ctx.shadowOffsetY = 1;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+          ctx.lineWidth = Math.max(2, Math.round(3.2 * escala));
+          ctx.strokeText(linha.texto, textX, y);
+
+          // Preenchimento nítido sem fundo preto
+          ctx.fillStyle = linha.cor;
+          ctx.fillText(linha.texto, textX, y);
+        });
+
+        ctx.restore();
+
+        return canvas.toDataURL('image/jpeg', 0.92);
+      }
+
+      function atualizarUiLogo() {
+        if (config.logoDataUrl) {
+          elImgLogoMini.src = config.logoDataUrl;
+          elLogoPreviewBar.classList.remove('hidden');
+          elBtnRemoverLogo.classList.remove('hidden');
+          elLabelLogoStatus.textContent = 'Trocar Logo';
+        } else {
+          elImgLogoMini.src = '';
+          elLogoPreviewBar.classList.add('hidden');
+          elBtnRemoverLogo.classList.add('hidden');
+          elLabelLogoStatus.textContent = 'Adicionar Logo';
+        }
+      }
+
+      let previewTimer = null;
+      function agendarAtualizacaoPreview() {
+        if (filaFotos.length === 0) return;
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(atualizarPreviewFila, 140);
+      }
+
+      async function atualizarPreviewFila() {
+        if (filaFotos.length === 0) {
+          elPreviewImagem.classList.add('hidden');
+          elPreviewPlaceholder.classList.remove('hidden');
+          elBtnRemoverFoto.classList.add('hidden');
+          elThumbsStrip.classList.add('hidden');
+          elBadgeQtdFila.classList.add('hidden');
+          elInfoFoto.textContent = '';
+          elBtnSalvarRegistro.textContent = 'Salvar Registro';
+          previewAtualUrl = '';
+          return;
+        }
+
+        const primeira = filaFotos[0];
+        const lat = parseFloat(elInputLat.value) || DEFAULT_LAT;
+        const lng = parseFloat(elInputLng.value) || DEFAULT_LNG;
+
+        try {
+          previewAtualUrl = await aplicarCarimboTransparente(primeira.dataUrl, {
+            posicao: config.posicao,
+            logoDataUrl: config.logoDataUrl,
+            lat: lat,
+            lng: lng,
+            titulo: elInputTitulo.value.trim(),
+            endereco: enderecoAtual,
+            cep: cepAtual,
+            dataHora: elInputDataHora.value.trim() || formatarDataHoraBr(new Date())
+          });
+
+          elPreviewImagem.src = previewAtualUrl;
+          elPreviewImagem.classList.remove('hidden');
+          elPreviewPlaceholder.classList.add('hidden');
+          elBtnRemoverFoto.classList.remove('hidden');
+
+          if (filaFotos.length > 1) {
+            elBadgeQtdFila.textContent = filaFotos.length + ' fotos';
+            elBadgeQtdFila.classList.remove('hidden');
+            elBtnSalvarRegistro.textContent = 'Salvar ' + filaFotos.length + ' Fotos neste Local';
+            elInfoFoto.textContent = filaFotos.length + ' fotos prontas — todas receberão este local e o carimbo transparente.';
+
+            elThumbsStrip.innerHTML = '';
+            filaFotos.forEach(function (item, idx) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'thumb-item' + (idx === 0 ? ' active' : '');
+              btn.title = item.nome;
+              const img = document.createElement('img');
+              img.src = item.dataUrl;
+              btn.appendChild(img);
+              btn.onclick = function () {
+                const selecionada = filaFotos.splice(idx, 1)[0];
+                filaFotos.unshift(selecionada);
+                atualizarPreviewFila();
+              };
+              elThumbsStrip.appendChild(btn);
+            });
+            elThumbsStrip.classList.remove('hidden');
+          } else {
+            elBadgeQtdFila.classList.add('hidden');
+            elThumbsStrip.classList.add('hidden');
+            elBtnSalvarRegistro.textContent = 'Salvar Registro';
+            elInfoFoto.textContent = 'Arquivo: ' + primeira.nome + ' (' + primeira.largura + 'x' + primeira.altura + 'px)';
+          }
+        } catch (err) {
+          console.error(err);
+          mostrarToast('Erro ao gerar prévia do carimbo na foto.', 'error');
+        }
+      }
+
+      async function processarArquivosSelecionados(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        const arquivos = Array.from(fileList);
+        elInfoFoto.textContent = 'Processando ' + arquivos.length + ' imagem(ns)...';
+
+        let adicionadas = 0;
+        for (let i = 0; i < arquivos.length; i++) {
+          const f = arquivos[i];
+          if (!f.type || !f.type.startsWith('image/')) continue;
+          try {
+            const otimizada = await lerArquivoComoBaseImagem(f, 1600, 0.88, false);
+            filaFotos.push(otimizada);
+            adicionadas++;
+          } catch (err) {
+            console.warn('Falha ao ler foto:', f.name, err);
+          }
+        }
+
+        if (adicionadas > 0) {
+          if (!dataHoraEditadaManualmente) {
+            preencherDataHoraAgora(false);
+          }
+          await atualizarPreviewFila();
+          mostrarToast(adicionadas + (adicionadas > 1 ? ' fotos carregadas!' : ' foto carregada com carimbo transparente!'), 'success');
+        } else {
+          mostrarToast('Nenhuma imagem válida selecionada.', 'error');
+        }
+      }
+
+      // =====================================================================
+      // 7. MAPA INTERATIVO LEAFLET + BUSCA CEP / ENDEREÇO / GPS
+      // =====================================================================
+      function atualizarCamposCoordenadas(lat, lng, moverMapa) {
+        const latNum = Number(lat);
+        const lngNum = Number(lng);
+        if (isNaN(latNum) || isNaN(lngNum)) return;
+
+        const latFmt = latNum.toFixed(6);
+        const lngFmt = lngNum.toFixed(6);
+
+        elInputLat.value = latFmt;
+        elInputLng.value = lngFmt;
+        elBadgeLat.textContent = latFmt;
+        elBadgeLng.textContent = lngFmt;
+        elLinkPreviewMaps.href = 'https://www.google.com/maps?q=' + latFmt + ',' + lngFmt;
+
+        if (markerAtivo) {
+          markerAtivo.setLatLng([latNum, lngNum]);
+        }
+        if (map && moverMapa) {
+          map.setView([latNum, lngNum], Math.max(map.getZoom(), 16));
+        }
+
+        agendarAtualizacaoPreview();
+      }
+
+      function inicializarMapa() {
+        if (mapaInicializado) return;
+        if (typeof window.L === 'undefined') {
+          if (window.__leafletLoadFailed) {
+            elMapaFallback.classList.remove('hidden');
+          }
+          return;
+        }
+
+        try {
+          mapaInicializado = true;
+          elMapaFallback.classList.add('hidden');
+
+          map = L.map('mapaPrincipal', {
+            center: [DEFAULT_LAT, DEFAULT_LNG],
+            zoom: 15
+          });
+
+          tileOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+          });
+
+          tileSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri'
+          });
+
+          tileOsm.addTo(map);
+          layerSalvos = L.layerGroup().addTo(map);
+
+          markerAtivo = L.marker([DEFAULT_LAT, DEFAULT_LNG], {
+            draggable: true,
+            title: 'Arraste para ajustar o ponto da foto'
+          }).addTo(map);
+
+          markerAtivo.on('dragend', function () {
+            const pos = markerAtivo.getLatLng();
+            atualizarCamposCoordenadas(pos.lat, pos.lng, false);
+            geocodificacaoReversa(pos.lat, pos.lng);
+          });
+
+          map.on('click', function (e) {
+            atualizarCamposCoordenadas(e.latlng.lat, e.latlng.lng, false);
+            geocodificacaoReversa(e.latlng.lat, e.latlng.lng);
+          });
+
+          setTimeout(function () {
+            if (map) map.invalidateSize();
+          }, 250);
+
+          renderizarMarcadoresSalvosNoMapa();
+        } catch (err) {
+          console.error('Erro ao iniciar Leaflet:', err);
+          elMapaFallback.classList.remove('hidden');
+        }
+      }
+
+      function renderizarMarcadoresSalvosNoMapa() {
+        if (!map || !layerSalvos || typeof window.L === 'undefined') return;
+        layerSalvos.clearLayers();
+        registros.forEach(function (reg) {
+          const m = L.circleMarker([reg.lat, reg.lng], {
+            radius: 7,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: '#10b981',
+            fillOpacity: 0.9
+          });
+          m.bindPopup('<strong>' + escaparHtml(reg.titulo) + '</strong><br/>' + escaparHtml(reg.endereco || (reg.lat.toFixed(5) + ', ' + reg.lng.toFixed(5))));
+          m.addTo(layerSalvos);
+        });
+      }
+
+      async function geocodificacaoReversa(lat, lng) {
+        if (!navigator.onLine) return;
+        elEnderecoResolvido.textContent = 'Identificando endereço do ponto...';
+        try {
+          const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng);
+          const resp = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+          if (!resp.ok) throw new Error('Falha Nominatim');
+          const data = await resp.json();
+          if (data && data.display_name) {
+            enderecoAtual = data.display_name;
+            cepAtual = (data.address && data.address.postcode) ? data.address.postcode : '';
+            elEnderecoResolvido.textContent = 'Local: ' + enderecoAtual;
+            agendarAtualizacaoPreview();
+          } else {
+            elEnderecoResolvido.textContent = '';
+          }
+        } catch (err) {
+          elEnderecoResolvido.textContent = '';
+        }
+      }
+
+      async function buscarPorCepOuEndereco() {
+        const termo = elInputBusca.value.trim();
+        if (!termo) {
+          mostrarToast('Digite um CEP ou endereço para buscar.', 'warning');
+          return;
+        }
+        if (!navigator.onLine) {
+          mostrarToast('Sem conexão com a internet para buscar endereço.', 'warning');
+          return;
+        }
+
+        elBtnBuscarLocal.disabled = true;
+        elBtnBuscarLocal.textContent = 'Buscando...';
+        elEnderecoResolvido.textContent = 'Consultando localização...';
+
+        try {
+          const apenasDigitos = termo.replace(/\D/g, '');
+          let consultaNominatim = termo;
+          let enderecoViaCep = '';
+
+          // Se for CEP brasileiro (8 dígitos), consulta primeiro o ViaCEP
+          if (apenasDigitos.length === 8) {
+            cepAtual = apenasDigitos.slice(0, 5) + '-' + apenasDigitos.slice(5);
+            try {
+              const respCep = await fetch('https://viacep.com.br/ws/' + apenasDigitos + '/json/');
+              const dadosCep = await respCep.json();
+              if (dadosCep && !dadosCep.erro) {
+                const partes = [dadosCep.logradouro, dadosCep.bairro, dadosCep.localidade, dadosCep.uf, 'Brasil'].filter(Boolean);
+                enderecoViaCep = partes.join(', ');
+                consultaNominatim = enderecoViaCep;
+              }
+            } catch (e) {
+              // Segue para busca direta no Nominatim
+            }
+          } else {
+            cepAtual = '';
+          }
+
+          const urlGeo = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q=' + encodeURIComponent(consultaNominatim);
+          const respGeo = await fetch(urlGeo, { headers: { 'Accept-Language': 'pt-BR' } });
+          const resultados = await respGeo.json();
+
+          if (Array.isArray(resultados) && resultados.length > 0) {
+            const alvo = resultados[0];
+            const lat = parseFloat(alvo.lat);
+            const lng = parseFloat(alvo.lon);
+            enderecoAtual = enderecoViaCep || alvo.display_name || termo;
+            elEnderecoResolvido.textContent = 'Local: ' + enderecoAtual;
+            atualizarCamposCoordenadas(lat, lng, true);
+            mostrarToast('Localização encontrada no mapa!', 'success');
+          } else if (enderecoViaCep) {
+            enderecoAtual = enderecoViaCep;
+            elEnderecoResolvido.textContent = 'CEP localizado: ' + enderecoViaCep + ' (ajuste o pino no mapa)';
+            mostrarToast('CEP encontrado, mas sem coordenadas exatas. Ajuste no mapa.', 'warning');
+          } else {
+            elEnderecoResolvido.textContent = 'Endereço não encontrado. Tente incluir cidade e estado.';
+            mostrarToast('Nenhum resultado encontrado para essa busca.', 'warning');
+          }
+        } catch (err) {
+          console.error(err);
+          elEnderecoResolvido.textContent = 'Erro ao consultar serviço de mapas.';
+          mostrarToast('Não foi possível consultar o endereço agora.', 'error');
+        } finally {
+          elBtnBuscarLocal.disabled = false;
+          elBtnBuscarLocal.textContent = 'Buscar';
+        }
+      }
+
+      function usarGpsDoDispositivo() {
+        if (!('geolocation' in navigator)) {
+          mostrarToast('Geolocalização não suportada neste navegador.', 'error');
+          return;
+        }
+        elBtnGpsAtual.textContent = 'Localizando...';
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            elBtnGpsAtual.textContent = 'Usar meu GPS';
+            atualizarCamposCoordenadas(pos.coords.latitude, pos.coords.longitude, true);
+            geocodificacaoReversa(pos.coords.latitude, pos.coords.longitude);
+            mostrarToast('Coordenadas GPS capturadas!', 'success');
+          },
+          function (err) {
+            elBtnGpsAtual.textContent = 'Usar meu GPS';
+            mostrarToast('Não foi possível obter o GPS (' + err.message + ').', 'error');
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      }
+
+      // =====================================================================
+      // 8. EXPORTAÇÃO JPEG E PDF (INDIVIDUAL E EM LOTE)
+      // =====================================================================
+      function nomeArquivoSeguro(texto) {
+        const base = (texto || 'registro_geosnap')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return base || 'registro_geosnap';
+      }
+
+      function dispararDownloadDataUrl(dataUrl, nomeArquivo) {
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = nomeArquivo;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+
+      function baixarRegistroJpeg(item) {
+        if (!item || !item.fotoDataUrl) {
+          mostrarToast('Este registro não possui imagem para baixar.', 'warning');
+          return;
+        }
+        const nome = nomeArquivoSeguro(item.titulo) + '.jpg';
+        dispararDownloadDataUrl(item.fotoDataUrl, nome);
+        mostrarToast('JPEG baixado: ' + nome, 'success');
+      }
+
+      async function baixarVariosJpegs(lista) {
+        const comFoto = lista.filter(function (i) { return Boolean(i.fotoDataUrl); });
+        if (comFoto.length === 0) {
+          mostrarToast('Nenhum dos itens selecionados possui imagem.', 'warning');
+          return;
+        }
+        for (let i = 0; i < comFoto.length; i++) {
+          const item = comFoto[i];
+          const nome = nomeArquivoSeguro(item.titulo) + '_' + (i + 1) + '.jpg';
+          dispararDownloadDataUrl(item.fotoDataUrl, nome);
+          await new Promise(function (r) { setTimeout(r, 220); });
+        }
+        mostrarToast(comFoto.length + ' arquivo(s) JPEG baixado(s)!', 'success');
+      }
+
+      async function gerarPdfRegistros(lista, nomeArquivoPdf) {
+        if (!lista || lista.length === 0) {
+          mostrarToast('Nenhum registro disponível para gerar PDF.', 'warning');
+          return;
+        }
+
+        const jsPDFConstructor = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : window.jsPDF;
+        if (!jsPDFConstructor) {
+          mostrarToast('Biblioteca PDF ainda carregando ou indisponível offline.', 'error');
+          return;
+        }
+
+        try {
+          const doc = new jsPDFConstructor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const margin = 14;
+          const contentW = pageW - margin * 2;
+
+          for (let i = 0; i < lista.length; i++) {
+            const item = lista[i];
+            if (i > 0) doc.addPage();
+
+            let y = margin;
+
+            // Cabeçalho com Logo opcional
+            let headerTextX = margin;
+            if (config.logoDataUrl) {
+              try {
+                const logoImg = await carregarImagemDeDataUrl(config.logoDataUrl);
+                const maxLogoH = 12;
+                const ratio = (logoImg.naturalWidth || 1) / (logoImg.naturalHeight || 1);
+                const lH = maxLogoH;
+                const lW = Math.min(32, maxLogoH * ratio);
+                const fmtLogo = config.logoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+                doc.addImage(config.logoDataUrl, fmtLogo, margin, y, lW, lH);
+                headerTextX = margin + lW + 4;
+              } catch (e) {}
+            }
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.setTextColor(15, 23, 42);
+            doc.text('RELATÓRIO FOTOGRÁFICO GEORREFERENCIADO', headerTextX, y + 5);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Registro ' + (i + 1) + ' de ' + lista.length + ' • Gerado em ' + formatarDataHoraBr(new Date()), headerTextX, y + 10);
+
+            y += 16;
+            doc.setDrawColor(203, 213, 225);
+            doc.line(margin, y, pageW - margin, y);
+            y += 6;
+
+            // Título e Data do Registro
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.setTextColor(15, 23, 42);
+            doc.text(item.titulo || 'Registro sem título', margin, y);
+            y += 6;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(51, 65, 85);
+
+            const latStr = Number(item.lat).toFixed(6);
+            const lngStr = Number(item.lng).toFixed(6);
+            doc.text('Data/Hora: ' + (item.dataHora || '-') + '   |   Coordenadas: Y (Lat) ' + latStr + ', X (Lng) ' + lngStr, margin, y);
+            y += 5.5;
+
+            if (item.endereco) {
+              const linhasEnd = doc.splitTextToSize('Endereço: ' + item.endereco, contentW);
+              doc.text(linhasEnd, margin, y);
+              y += linhasEnd.length * 4.8;
+            }
+
+            if (item.cep) {
+              doc.text('CEP: ' + item.cep, margin, y);
+              y += 5.5;
+            }
+
+            // Link clicável Google Maps
+            const mapsUrl = 'https://www.google.com/maps?q=' + latStr + ',' + lngStr;
+            doc.setTextColor(2, 132, 199);
+            doc.textWithLink('Abrir localização no Google Maps (' + latStr + ', ' + lngStr + ')', margin, y, { url: mapsUrl });
+            y += 7;
+
+            // Foto carimbada
+            if (item.fotoDataUrl) {
+              try {
+                const fotoImg = await carregarImagemDeDataUrl(item.fotoDataUrl);
+                const imgW = fotoImg.naturalWidth || 800;
+                const imgH = fotoImg.naturalHeight || 600;
+                const maxBoxH = pageH - y - (item.observacao ? 34 : 18);
+                let drawW = contentW;
+                let drawH = (imgH * drawW) / imgW;
+
+                if (drawH > maxBoxH && maxBoxH > 40) {
+                  drawH = maxBoxH;
+                  drawW = (imgW * drawH) / imgH;
+                }
+
+                const drawX = margin + (contentW - drawW) / 2;
+                doc.addImage(item.fotoDataUrl, 'JPEG', drawX, y, drawW, drawH);
+                y += drawH + 6;
+              } catch (e) {
+                doc.setTextColor(185, 28, 28);
+                doc.text('[Não foi possível incorporar a imagem neste registro]', margin, y);
+                y += 8;
+              }
+            }
+
+            // Observações
+            if (item.observacao) {
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9.5);
+              doc.setTextColor(15, 23, 42);
+              doc.text('Observações:', margin, y);
+              y += 4.5;
+
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(51, 65, 85);
+              const linhasObs = doc.splitTextToSize(item.observacao, contentW);
+              doc.text(linhasObs, margin, y);
+            }
+          }
+
+          doc.save(nomeArquivoPdf || 'relatorio_geosnap.pdf');
+          mostrarToast('PDF gerado com sucesso!', 'success');
+        } catch (err) {
+          console.error('Erro ao gerar PDF:', err);
+          mostrarToast('Erro ao gerar o arquivo PDF.', 'error');
+        }
+      }
+
+      // =====================================================================
+      // 9. RENDERIZAÇÃO DA GALERIA E SELEÇÃO EM MASSA
+      // =====================================================================
+      function escaparHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function atualizarBarraMassa() {
+        // Limpa IDs que não existem mais
+        const idsExistentes = new Set(registros.map(function (r) { return r.id; }));
+        selecionados.forEach(function (id) {
+          if (!idsExistentes.has(id)) selecionados.delete(id);
+        });
+
+        const qtd = selecionados.size;
+        elContadorSelecionados.textContent = String(qtd);
+        if (qtd > 0) {
+          elBarraMassa.classList.remove('hidden');
+        } else {
+          elBarraMassa.classList.add('hidden');
+        }
+      }
+
+      function renderizarGaleria() {
+        const filtro = elInputFiltro.value.trim().toLowerCase();
+        const filtrados = registros.filter(function (reg) {
+          if (!filtro) return true;
+          const texto = [reg.titulo, reg.endereco, reg.cep, reg.observacao, reg.dataHora].join(' ').toLowerCase();
+          return texto.includes(filtro);
+        });
+
+        elContadorRegistros.textContent = String(registros.length);
+        elListaRegistros.innerHTML = '';
+
+        if (filtrados.length === 0) {
+          elEstadoVazio.classList.remove('hidden');
+        } else {
+          elEstadoVazio.classList.add('hidden');
+        }
+
+        filtrados.forEach(function (reg) {
+          const isSel = selecionados.has(reg.id);
+          const latStr = Number(reg.lat).toFixed(6);
+          const lngStr = Number(reg.lng).toFixed(6);
+
+          const card = document.createElement('article');
+          card.className = 'card' + (isSel ? ' selected' : '');
+
+          // Mídia
+          const mediaDiv = document.createElement('div');
+          mediaDiv.className = 'card-media';
+
+          const selLabel = document.createElement('label');
+          selLabel.className = 'card-select-label';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = isSel;
+          chk.onchange = function () {
+            if (chk.checked) {
+              selecionados.add(reg.id);
+              card.classList.add('selected');
+            } else {
+              selecionados.delete(reg.id);
+              card.classList.remove('selected');
+            }
+            atualizarBarraMassa();
+          };
+          const selTxt = document.createElement('span');
+          selTxt.textContent = 'Selecionar';
+          selLabel.appendChild(chk);
+          selLabel.appendChild(selTxt);
+          mediaDiv.appendChild(selLabel);
+
+          if (reg.fotoDataUrl) {
+            const img = document.createElement('img');
+            img.src = reg.fotoDataUrl;
+            img.alt = reg.titulo || 'Foto georreferenciada';
+            img.onclick = function () { abrirModalImagem(reg); };
+            mediaDiv.appendChild(img);
+          } else {
+            const noImg = document.createElement('div');
+            noImg.className = 'card-no-img';
+            noImg.textContent = 'Sem imagem anexada';
+            mediaDiv.appendChild(noImg);
+          }
+
+          const coordTag = document.createElement('div');
+          coordTag.className = 'card-coord-tag';
+          coordTag.textContent = 'Y: ' + latStr + ' | X: ' + lngStr;
+          mediaDiv.appendChild(coordTag);
+
+          card.appendChild(mediaDiv);
+
+          // Corpo
+          const bodyDiv = document.createElement('div');
+          bodyDiv.className = 'card-body';
+
+          const topDiv = document.createElement('div');
+          topDiv.className = 'card-top';
+          const h3 = document.createElement('h3');
+          h3.className = 'card-title';
+          h3.textContent = reg.titulo || 'Registro sem título';
+          const spanDate = document.createElement('span');
+          spanDate.className = 'card-date';
+          spanDate.textContent = reg.dataHora || '';
+          topDiv.appendChild(h3);
+          topDiv.appendChild(spanDate);
+          bodyDiv.appendChild(topDiv);
+
+          const pAddr = document.createElement('p');
+          pAddr.className = 'card-address';
+          pAddr.textContent = reg.endereco || ('Coordenadas: ' + latStr + ', ' + lngStr);
+          bodyDiv.appendChild(pAddr);
+
+          if (reg.observacao) {
+            const pObs = document.createElement('p');
+            pObs.className = 'card-obs';
+            pObs.textContent = reg.observacao;
+            bodyDiv.appendChild(pObs);
+          }
+
+          card.appendChild(bodyDiv);
+
+          // Rodapé com JPEG, PDF, Mapa, WhatsApp e Excluir
+          const footerDiv = document.createElement('div');
+          footerDiv.className = 'card-footer';
+
+          const exportRow = document.createElement('div');
+          exportRow.className = 'card-export-row';
+
+          const btnJpg = document.createElement('button');
+          btnJpg.type = 'button';
+          btnJpg.className = 'btn btn-success btn-sm';
+          btnJpg.textContent = 'Baixar JPEG';
+          btnJpg.onclick = function () { baixarRegistroJpeg(reg); };
+
+          const btnPdf = document.createElement('button');
+          btnPdf.type = 'button';
+          btnPdf.className = 'btn btn-indigo btn-sm';
+          btnPdf.textContent = 'Baixar PDF';
+          btnPdf.onclick = function () { gerarPdfRegistros([reg], nomeArquivoSeguro(reg.titulo) + '.pdf'); };
+
+          exportRow.appendChild(btnJpg);
+          exportRow.appendChild(btnPdf);
+          footerDiv.appendChild(exportRow);
+
+          const metaRow = document.createElement('div');
+          metaRow.className = 'card-meta-row';
+
+          const metaLeft = document.createElement('div');
+          metaLeft.className = 'card-meta-group';
+
+          const btnVerMapa = document.createElement('button');
+          btnVerMapa.type = 'button';
+          btnVerMapa.className = 'btn btn-secondary btn-sm';
+          btnVerMapa.textContent = 'Ver no Mapa';
+          btnVerMapa.onclick = function () {
+            atualizarCamposCoordenadas(reg.lat, reg.lng, true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+
+          const linkMaps = document.createElement('a');
+          linkMaps.href = 'https://www.google.com/maps?q=' + latStr + ',' + lngStr;
+          linkMaps.target = '_blank';
+          linkMaps.rel = 'noopener noreferrer';
+          linkMaps.className = 'btn btn-secondary btn-sm';
+          linkMaps.textContent = 'Maps';
+
+          const msgWhats = encodeURIComponent(
+            '*' + (reg.titulo || 'Registro GeoSnap') + '*\n' +
+            'Data/Hora: ' + (reg.dataHora || '-') + '\n' +
+            (reg.endereco ? 'Local: ' + reg.endereco + '\n' : '') +
+            'Coordenadas: ' + latStr + ', ' + lngStr + '\n' +
+            'https://www.google.com/maps?q=' + latStr + ',' + lngStr
+          );
+          const linkWhats = document.createElement('a');
+          linkWhats.href = 'https://wa.me/?text=' + msgWhats;
+          linkWhats.target = '_blank';
+          linkWhats.rel = 'noopener noreferrer';
+          linkWhats.className = 'btn btn-secondary btn-sm';
+          linkWhats.textContent = 'WhatsApp';
+
+          metaLeft.appendChild(btnVerMapa);
+          metaLeft.appendChild(linkMaps);
+          metaLeft.appendChild(linkWhats);
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'btn btn-danger btn-sm';
+          btnDel.textContent = 'Excluir';
+          btnDel.onclick = async function () {
+            const ok = await abrirConfirmacao('Excluir registro', 'Deseja excluir "' + (reg.titulo || 'este registro') + '"?', 'Excluir');
+            if (!ok) return;
+            await removerItemDoBanco(reg.id);
+            registros = await lerTodosDoBanco();
+            selecionados.delete(reg.id);
+            atualizarBarraMassa();
+            renderizarGaleria();
+            renderizarMarcadoresSalvosNoMapa();
+            mostrarToast('Registro excluído.', 'info');
+          };
+
+          metaRow.appendChild(metaLeft);
+          metaRow.appendChild(btnDel);
+          footerDiv.appendChild(metaRow);
+
+          card.appendChild(footerDiv);
+          elListaRegistros.appendChild(card);
+        });
+
+        atualizarBarraMassa();
+      }
+
+      // =====================================================================
+      // 10. EVENTOS DO FORMULÁRIO, LOTE E BACKUP
+      // =====================================================================
+      elInputCamera.addEventListener('change', function (e) {
+        processarArquivosSelecionados(e.target.files);
+        e.target.value = '';
+      });
+
+      elInputGaleria.addEventListener('change', function (e) {
+        processarArquivosSelecionados(e.target.files);
+        e.target.value = '';
+      });
+
+      elBtnRemoverFoto.addEventListener('click', function () {
+        if (filaFotos.length > 1) {
+          filaFotos.shift();
+        } else {
+          filaFotos = [];
+        }
+        atualizarPreviewFila();
+      });
+
+      elPreviewImagem.addEventListener('click', function () {
+        if (!previewAtualUrl) return;
+        abrirModalImagem({
+          titulo: elInputTitulo.value.trim() || 'Prévia com Carimbo Transparente',
+          lat: parseFloat(elInputLat.value) || DEFAULT_LAT,
+          lng: parseFloat(elInputLng.value) || DEFAULT_LNG,
+          endereco: enderecoAtual,
+          cep: cepAtual,
+          dataHora: elInputDataHora.value.trim() || formatarDataHoraBr(new Date()),
+          fotoDataUrl: previewAtualUrl
+        });
+      });
+
+      elSelectPosicao.addEventListener('change', function () {
+        config.posicao = elSelectPosicao.value;
+        salvarConfig();
+        agendarAtualizacaoPreview();
+      });
+
+      elInputLogo.addEventListener('change', async function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const logoOtimizado = await lerArquivoComoBaseImagem(file, 360, 0.92, true);
+          config.logoDataUrl = logoOtimizado.dataUrl;
+          salvarConfig();
+          atualizarUiLogo();
+          agendarAtualizacaoPreview();
+          mostrarToast('Logo salvo e aplicado ao carimbo!', 'success');
+        } catch (err) {
+          mostrarToast('Erro ao carregar o logo.', 'error');
+        }
+        e.target.value = '';
+      });
+
+      elBtnRemoverLogo.addEventListener('click', function () {
+        config.logoDataUrl = '';
+        salvarConfig();
+        atualizarUiLogo();
+        agendarAtualizacaoPreview();
+        mostrarToast('Logo removido.', 'info');
+      });
+
+      elInputTitulo.addEventListener('input', agendarAtualizacaoPreview);
+
+      elBtnEditarDataHora.addEventListener('click', function () {
+        dataHoraEditadaManualmente = true;
+        elInputDataHora.readOnly = false;
+        elInputDataHora.style.opacity = '1';
+        elInputDataHora.style.cursor = 'text';
+        if (elBadgeModoDataHora) elBadgeModoDataHora.textContent = 'Manual';
+        if (elBtnDataHoraAgora) elBtnDataHoraAgora.classList.remove('hidden');
+        elInputDataHora.focus();
+        elInputDataHora.select();
+      });
+
+      elInputDataHora.addEventListener('input', function () {
+        dataHoraEditadaManualmente = true;
+        agendarAtualizacaoPreview();
+      });
+
+      elBtnDataHoraAgora.addEventListener('click', function () {
+        preencherDataHoraAgora(true);
+        mostrarToast('Data e hora sincronizadas automaticamente.', 'info');
+      });
+
+      elInputLat.addEventListener('change', function () {
+        atualizarCamposCoordenadas(elInputLat.value, elInputLng.value, true);
+      });
+
+      elInputLng.addEventListener('change', function () {
+        atualizarCamposCoordenadas(elInputLat.value, elInputLng.value, true);
+      });
+
+      elBtnBuscarLocal.addEventListener('click', buscarPorCepOuEndereco);
+      elInputBusca.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          buscarPorCepOuEndereco();
+        }
+      });
+
+      elBtnGpsAtual.addEventListener('click', usarGpsDoDispositivo);
+
+      elBtnAlternarCamada.addEventListener('click', function () {
+        if (!map || !tileOsm || !tileSat) return;
+        modoSatelite = !modoSatelite;
+        if (modoSatelite) {
+          map.removeLayer(tileOsm);
+          tileSat.addTo(map);
+          elBtnAlternarCamada.textContent = 'Mapa Ruas';
+        } else {
+          map.removeLayer(tileSat);
+          tileOsm.addTo(map);
+          elBtnAlternarCamada.textContent = 'Satélite';
+        }
+      });
+
+      // Salvar 1 ou múltiplas fotos da fila
+      elForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const lat = parseFloat(elInputLat.value);
+        const lng = parseFloat(elInputLng.value);
+        if (isNaN(lat) || isNaN(lng)) {
+          mostrarToast('Informe coordenadas Latitude (Y) e Longitude (X) válidas.', 'error');
+          return;
+        }
+
+        const tituloBase = elInputTitulo.value.trim();
+        const observacao = elInputObservacao.value.trim();
+        const dataHoraStr = elInputDataHora.value.trim() || formatarDataHoraBr(new Date());
+
+        elBtnSalvarRegistro.disabled = true;
+        elBtnSalvarRegistro.textContent = 'Salvando...';
+
+        try {
+          if (filaFotos.length === 0) {
+            const itemSemFoto = {
+              id: 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              timestamp: Date.now(),
+              dataHora: dataHoraStr,
+              titulo: tituloBase || 'Ponto Georreferenciado',
+              lat: lat,
+              lng: lng,
+              endereco: enderecoAtual,
+              cep: cepAtual,
+              observacao: observacao,
+              fotoBaseDataUrl: '',
+              fotoDataUrl: ''
+            };
+            await salvarItemNoBanco(itemSemFoto);
+            mostrarToast('Ponto salvo com sucesso!', 'success');
+          } else {
+            const total = filaFotos.length;
+            for (let i = 0; i < total; i++) {
+              const fotoItem = filaFotos[i];
+              const tituloItem = tituloBase
+                ? (total > 1 ? tituloBase + ' (' + (i + 1) + '/' + total + ')' : tituloBase)
+                : fotoItem.nome.replace(/\.[^.]+$/, '');
+
+              const fotoCarimbada = await aplicarCarimboTransparente(fotoItem.dataUrl, {
+                posicao: config.posicao,
+                logoDataUrl: config.logoDataUrl,
+                lat: lat,
+                lng: lng,
+                titulo: tituloItem,
+                endereco: enderecoAtual,
+                cep: cepAtual,
+                dataHora: dataHoraStr
+              });
+
+              const novoRegistro = {
+                id: 'reg_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 7),
+                timestamp: Date.now() + i,
+                dataHora: dataHoraStr,
+                titulo: tituloItem,
+                lat: lat,
+                lng: lng,
+                endereco: enderecoAtual,
+                cep: cepAtual,
+                observacao: observacao,
+                fotoBaseDataUrl: fotoItem.dataUrl,
+                fotoDataUrl: fotoCarimbada
+              };
+
+              await salvarItemNoBanco(novoRegistro);
+            }
+            mostrarToast(total + (total > 1 ? ' fotos salvas com carimbo transparente!' : ' registro salvo com sucesso!'), 'success');
+          }
+
+          filaFotos = [];
+          elInputTitulo.value = '';
+          elInputObservacao.value = '';
+          preencherDataHoraAgora(false);
+          await atualizarPreviewFila();
+
+          registros = await lerTodosDoBanco();
+          renderizarGaleria();
+          renderizarMarcadoresSalvosNoMapa();
+        } catch (err) {
+          console.error('Erro ao salvar:', err);
+          mostrarToast('Erro ao salvar registro no armazenamento local.', 'error');
+        } finally {
+          elBtnSalvarRegistro.disabled = false;
+          elBtnSalvarRegistro.textContent = 'Salvar Registro';
+        }
+      });
+
+      // Ações em massa na galeria
+      elInputFiltro.addEventListener('input', renderizarGaleria);
+
+      elBtnSelecionarTodos.addEventListener('click', function () {
+        if (registros.length === 0) return;
+        registros.forEach(function (r) { selecionados.add(r.id); });
+        renderizarGaleria();
+      });
+
+      elBtnDesmarcarTodos.addEventListener('click', function () {
+        selecionados.clear();
+        renderizarGaleria();
+      });
+
+      elBtnMassaAplicarLocal.addEventListener('click', async function () {
+        if (selecionados.size === 0) return;
+        const lat = parseFloat(elInputLat.value);
+        const lng = parseFloat(elInputLng.value);
+        if (isNaN(lat) || isNaN(lng)) {
+          mostrarToast('Coordenadas atuais inválidas.', 'error');
+          return;
+        }
+
+        const dataHoraAtual = elInputDataHora.value.trim();
+
+        elBtnMassaAplicarLocal.disabled = true;
+        elBtnMassaAplicarLocal.textContent = 'Atualizando...';
+
+        try {
+          let atualizados = 0;
+          for (let i = 0; i < registros.length; i++) {
+            const reg = registros[i];
+            if (!selecionados.has(reg.id)) continue;
+
+            reg.lat = lat;
+            reg.lng = lng;
+            reg.endereco = enderecoAtual;
+            reg.cep = cepAtual;
+            if (dataHoraAtual) {
+              reg.dataHora = dataHoraAtual;
+            }
+
+            const baseParaCarimbo = reg.fotoBaseDataUrl || reg.fotoDataUrl;
+            if (baseParaCarimbo) {
+              reg.fotoDataUrl = await aplicarCarimboTransparente(baseParaCarimbo, {
+                posicao: config.posicao,
+                logoDataUrl: config.logoDataUrl,
+                lat: reg.lat,
+                lng: reg.lng,
+                titulo: reg.titulo,
+                endereco: reg.endereco,
+                cep: reg.cep,
+                dataHora: reg.dataHora
+              });
+            }
+
+            await salvarItemNoBanco(reg);
+            atualizados++;
+          }
+
+          registros = await lerTodosDoBanco();
+          renderizarGaleria();
+          renderizarMarcadoresSalvosNoMapa();
+          mostrarToast('Localização atual aplicada a ' + atualizados + ' registro(s)!', 'success');
+        } catch (err) {
+          console.error(err);
+          mostrarToast('Erro ao atualizar localização em massa.', 'error');
+        } finally {
+          elBtnMassaAplicarLocal.disabled = false;
+          elBtnMassaAplicarLocal.textContent = 'Aplicar Local e Data/Hora Atuais';
+        }
+      });
+
+      elBtnMassaBaixarJpeg.addEventListener('click', function () {
+        const lista = registros.filter(function (r) { return selecionados.has(r.id); });
+        baixarVariosJpegs(lista);
+      });
+
+      elBtnMassaBaixarPdf.addEventListener('click', function () {
+        const lista = registros.filter(function (r) { return selecionados.has(r.id); });
+        gerarPdfRegistros(lista, 'geosnap_selecionados.pdf');
+      });
+
+      elBtnGerarPdfGeral.addEventListener('click', function () {
+        gerarPdfRegistros(registros, 'geosnap_relatorio_completo.pdf');
+      });
+
+      elBtnMassaExcluir.addEventListener('click', async function () {
+        if (selecionados.size === 0) return;
+        const qtd = selecionados.size;
+        const ok = await abrirConfirmacao('Excluir selecionados', 'Deseja excluir os ' + qtd + ' registros selecionados?', 'Excluir ' + qtd);
+        if (!ok) return;
+
+        const ids = Array.from(selecionados);
+        for (let i = 0; i < ids.length; i++) {
+          await removerItemDoBanco(ids[i]);
+        }
+        selecionados.clear();
+        registros = await lerTodosDoBanco();
+        renderizarGaleria();
+        renderizarMarcadoresSalvosNoMapa();
+        mostrarToast(qtd + ' registro(s) excluído(s).', 'info');
+      });
+
+      // Backup e Restauração JSON
+      elBtnExportarJson.addEventListener('click', function () {
+        if (registros.length === 0) {
+          mostrarToast('Não há registros para exportar.', 'warning');
+          return;
+        }
+        const blob = new Blob([JSON.stringify(registros, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        dispararDownloadDataUrl(url, 'geosnap_backup_' + Date.now() + '.json');
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        mostrarToast('Backup JSON exportado!', 'success');
+      });
+
+      elInputImportarJson.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            const lista = JSON.parse(ev.target.result);
+            if (!Array.isArray(lista)) throw new Error('Formato inválido');
+            let importados = 0;
+            for (let i = 0; i < lista.length; i++) {
+              const item = lista[i];
+              if (item && typeof item.lat === 'number' && typeof item.lng === 'number') {
+                if (!item.id) item.id = 'imp_' + Date.now() + '_' + i;
+                await salvarItemNoBanco(item);
+                importados++;
+              }
+            }
+            registros = await lerTodosDoBanco();
+            renderizarGaleria();
+            renderizarMarcadoresSalvosNoMapa();
+            mostrarToast(importados + ' registro(s) restaurado(s)!', 'success');
+          } catch (err) {
+            mostrarToast('Arquivo JSON inválido.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      elBtnLimparTudo.addEventListener('click', async function () {
+        if (registros.length === 0) {
+          mostrarToast('A galeria já está vazia.', 'info');
+          return;
+        }
+        const ok = await abrirConfirmacao('Limpar todos os registros', 'Isso apagará permanentemente todos os registros salvos neste navegador.', 'Limpar Tudo');
+        if (!ok) return;
+        await limparTodoOBanco();
+        selecionados.clear();
+        registros = [];
+        renderizarGaleria();
+        renderizarMarcadoresSalvosNoMapa();
+        mostrarToast('Todos os registros foram removidos.', 'info');
+      });
+
+      // Status Online / Offline
+      function atualizarStatusRede() {
+        if (navigator.onLine) {
+          elStatusConexao.textContent = 'Online';
+          elStatusConexao.className = 'status-pill status-online';
+        } else {
+          elStatusConexao.textContent = 'Offline';
+          elStatusConexao.className = 'status-pill status-offline';
+        }
+      }
+
+      window.addEventListener('online', atualizarStatusRede);
+      window.addEventListener('offline', atualizarStatusRede);
+      window.addEventListener('geosnap:libs-ready', inicializarMapa);
+
+      // =====================================================================
+      // 11. INICIALIZAÇÃO DO SISTEMA
+      // =====================================================================
+      async function iniciar() {
+        preencherDataHoraAgora(false);
+        atualizarStatusRede();
+        carregarConfig();
+        atualizarCamposCoordenadas(DEFAULT_LAT, DEFAULT_LNG, false);
+
+        inicializarMapa();
+        let tentativasMapa = 0;
+        const timerMapa = setInterval(function () {
+          tentativasMapa++;
+          inicializarMapa();
+          if (mapaInicializado || tentativasMapa >= 20) {
+            clearInterval(timerMapa);
+          }
+        }, 300);
+
+        await abrirBancoDados();
+        registros = await lerTodosDoBanco();
+        renderizarGaleria();
+        renderizarMarcadoresSalvosNoMapa();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciar);
+      } else {
+        iniciar();
+      }
+    })();
+  </script>
+</body>
+</html>
