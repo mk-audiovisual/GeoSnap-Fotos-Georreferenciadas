@@ -1,5 +1,5 @@
-// Service Worker v9 — GeoSnap completamente offline após a primeira visita/instalação
-var CACHE = "geosnap-v9";
+// Service Worker v10 — GeoSnap completamente offline após a primeira visita/instalação
+var CACHE = "geosnap-v10";
 var TILES = "geosnap-tiles"; /* ruas já vistas: preservadas entre versões */
 var FILES = ["./", "index.html","mk-face-auth.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png", "tutorial-geosnap.mp4"];
 /* Bibliotecas externas guardadas na instalação para o sistema abrir e

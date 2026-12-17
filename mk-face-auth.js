@@ -262,11 +262,11 @@ function renderProfiles(){
 function toast(text){
  var el=$('mkFaceToast');
  if(!el){el=document.createElement('div');el.id='mkFaceToast';el.style.cssText='position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:2147483646;background:#111827;color:#fff;border:1px solid #f5b301;border-radius:14px;padding:12px 16px;font:600 14px system-ui;max-width:min(92vw,460px);text-align:center;box-shadow:0 12px 35px rgba(0,0,0,.45)';document.body.appendChild(el)}
- el.textContent=text;el.style.display='block';
+ el.textContent=text;el.style.pointerEvents='none';el.style.display='block';
  clearTimeout(el._t);el._t=setTimeout(function(){el.style.display='none'},6000);
 }
 function closePanel(){
- stopCamera();var p=$('mkFacePanel');if(p)p.style.display='none';
+ stopCamera();var p=$('mkFacePanel');if(p){p.style.display='none';p.style.pointerEvents='none'}
 }
 function openPanel(){
  var p=$('mkFacePanel');if(!p)return;
@@ -274,7 +274,7 @@ function openPanel(){
  if(cred.login&&!$('mkFaceLogin').value)$('mkFaceLogin').value=cred.login;
  if(cred.password&&!$('mkFacePassword').value)$('mkFacePassword').value=cred.password;
  if(cred.login&&!$('mkFaceLabel').value)$('mkFaceLabel').value=cred.login;
- p.style.display='flex';renderProfiles();
+ p.style.pointerEvents='auto';p.style.display='flex';renderProfiles();
  setStatus(profiles().length?'Toque em “Entrar com o rosto” ou cadastre outra pessoa autorizada.':'Cadastre o rosto usando o login e a senha atuais. Depois, a senha fica como reserva.');
 }
 function excluded(){
@@ -286,13 +286,14 @@ function excluded(){
 function updateButton(){
  var btn=$('mkFaceButton');if(!btn)return;
  var show=!excluded()&&(CFG.alwaysShow||passwordFields().length>0);
- btn.style.display=show?'flex':'none';
- btn.innerHTML=profiles().length?'👤 Entrar com o rosto':'👤 Cadastrar rosto';
+ var disp=show?'flex':'none';if(btn.style.display!==disp)btn.style.display=disp;
+ var html=profiles().length?'👤 Entrar com o rosto':'👤 Cadastrar rosto';
+ if(btn.innerHTML!==html)btn.innerHTML=html;
 }
 function build(){
  if($('mkFaceButton'))return;
  var style=document.createElement('style');
- style.textContent='#mkFaceButton{position:fixed;left:14px;bottom:14px;z-index:2147483645;display:none;align-items:center;gap:7px;background:#111827;color:#f5b301;border:1px solid #f5b301;border-radius:999px;padding:11px 15px;font:800 14px system-ui;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:pointer}#mkFacePanel{position:fixed;inset:0;z-index:2147483646;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px;box-sizing:border-box;font-family:system-ui}#mkFaceCard{width:min(460px,100%);max-height:94dvh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(245,179,1,.65);border-radius:22px;padding:18px;box-sizing:border-box}#mkFaceCard label{display:block;font-weight:700;margin:12px 0 5px}#mkFaceCard input{width:100%;box-sizing:border-box;border:1px solid #475569;background:#020617;color:#fff;border-radius:11px;padding:11px;font-size:16px}#mkFaceVideo{width:100%;aspect-ratio:4/3;object-fit:cover;background:#020617;border-radius:16px;transform:scaleX(-1)}';
+ style.textContent='#mkFaceButton{position:fixed;left:14px;bottom:14px;z-index:2147483645;display:none;align-items:center;gap:7px;background:#111827;color:#f5b301;border:1px solid #f5b301;border-radius:999px;padding:11px 15px;font:800 14px system-ui;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:pointer}#mkFacePanel{pointer-events:none;position:fixed;inset:0;z-index:2147483646;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px;box-sizing:border-box;font-family:system-ui}#mkFaceCard{width:min(460px,100%);max-height:94dvh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(245,179,1,.65);border-radius:22px;padding:18px;box-sizing:border-box}#mkFaceCard label{display:block;font-weight:700;margin:12px 0 5px}#mkFaceCard input{width:100%;box-sizing:border-box;border:1px solid #475569;background:#020617;color:#fff;border-radius:11px;padding:11px;font-size:16px}#mkFaceVideo{width:100%;aspect-ratio:4/3;object-fit:cover;background:#020617;border-radius:16px;transform:scaleX(-1)}';
  document.head.appendChild(style);
  var btn=document.createElement('button');btn.id='mkFaceButton';btn.type='button';btn.onclick=openPanel;document.body.appendChild(btn);
  var panel=document.createElement('div');panel.id='mkFacePanel';
@@ -316,7 +317,7 @@ function build(){
  panel.addEventListener('click',function(e){if(e.target===panel)closePanel()});
  updateButton();
  setInterval(updateButton,900);
- new MutationObserver(updateButton).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+ new MutationObserver(updateButton).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 window.MKFaceAuth={open:openPanel,profiles:function(){return profiles().map(function(p){return{id:p.id,label:p.label,login:p.login}})}};
