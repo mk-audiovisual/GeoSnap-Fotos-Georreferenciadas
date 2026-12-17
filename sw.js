@@ -1,7 +1,7 @@
-// Service Worker v6 — GeoSnap completamente offline após a primeira visita/instalação
-var CACHE = "geosnap-v6";
+// Service Worker v7 — GeoSnap completamente offline após a primeira visita/instalação
+var CACHE = "geosnap-v7";
 var TILES = "geosnap-tiles"; /* ruas já vistas: preservadas entre versões */
-var FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png", "tutorial-geosnap.mp4"];
+var FILES = ["./", "index.html","mk-face-auth.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png", "tutorial-geosnap.mp4"];
 /* Bibliotecas externas guardadas na instalação para o sistema abrir e
    funcionar sem internet: mapa (Leaflet), PDF (jsPDF) e fonte. */
 var LIBS = [

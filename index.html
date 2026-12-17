@@ -1477,7 +1477,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">GT</div>
         <div class="brand-text">
-          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v6</span></h1>
+          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v7</span></h1>
           <p class="brand-sub">Editor Canvas • Carimbo Transparente • Logo • JPEG &amp; PDF • Funciona offline após instalar</p>
         </div>
       </div>
@@ -4218,10 +4218,9 @@ if (navigator.storage && navigator.storage.persist) {
 
 </script>
 
-<!-- Tutorial em vídeo v6: botão discreto no topo (Aprenda comigo) + modal, narração formal -->
+<!-- Tutorial em vídeo v5: botão fixo + modal, narração formal -->
 <style>
-#mkTutorialBtn{background:rgba(245,179,1,.14);color:#f5b301;border:1px solid rgba(245,179,1,.55);border-radius:999px;padding:7px 12px;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-#mkTutorialBtn.mk-tutorial-topo-fixo{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:9998;background:rgba(17,24,39,.88);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#mkTutorialBtn{position:fixed;right:12px;top:12px;z-index:9998;background:#f5b301;color:#111827;border:0;border-radius:999px;padding:13px 18px;font:700 15px system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.35);cursor:pointer}
 #mkTutorialBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #mkTutorialModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.88);padding:16px;box-sizing:border-box}
 #mkTutorialModal.aberto{display:flex}
@@ -4236,7 +4235,7 @@ if (navigator.storage && navigator.storage.persist) {
 <div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
   <div class="mk-tutorial-card">
     <div class="mk-tutorial-head">
-      <h2 id="mkTutorialTitulo">Aprenda comigo — Tutorial em vídeo</h2>
+      <h2 id="mkTutorialTitulo">Tutorial em vídeo</h2>
       <button id="mkTutorialFechar" type="button">Fechar</button>
     </div>
     <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-geosnap.mp4"></video>
@@ -4255,9 +4254,6 @@ if (navigator.storage && navigator.storage.persist) {
   var modal=document.getElementById("mkTutorialModal");
   var fechar=document.getElementById("mkTutorialFechar");
   var video=document.getElementById("mkTutorialVideo");
-  var topo=document.querySelector(".topbar-actions");
-  if(topo){topo.insertBefore(btn,topo.firstChild);}
-  else{btn.classList.add("mk-tutorial-topo-fixo");}
   function abrir(){modal.classList.add("aberto");var p=video.play();if(p&&p.catch)p.catch(function(){});fechar.focus();}
   function fecharModal(){modal.classList.remove("aberto");video.pause();btn.focus();}
   btn.addEventListener("click",abrir);
@@ -4266,5 +4262,7 @@ if (navigator.storage && navigator.storage.persist) {
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("aberto"))fecharModal();});
 })();
 </script>
+<script>window.MK_FACE_AUTH={system:"geosnap",systemName:"GeoSnap",alwaysShow:false}</script>
+<script src="mk-face-auth.js" defer></script>
 </body>
 </html>
