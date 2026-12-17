@@ -1246,7 +1246,7 @@ function headers(){ return { "apikey": SB_KEY, "Authorization": "Bearer " + SB_K
 function fetchTimeout(url, opts, ms){
   var c = (typeof AbortController !== "undefined") ? new AbortController() : null;
   var t = null;
-  if(c){ t = setTimeout(function(){ try { c.abort(); } catch(e){} }, ms || 5000); }
+  if(c){ t = setTimeout(function(){ try { c.abort(); } catch(e){} }, ms || 2500); }
   var o = opts || {};
   if(c) o.signal = c.signal;
   return fetch(url, o).then(function(r){ if(t) clearTimeout(t); return r; }, function(e){ if(t) clearTimeout(t); throw e; });
@@ -1276,10 +1276,10 @@ function ehAdmin(registro, login){
    repete automaticamente o mesmo pedido sem a coluna. Falha de rede
    (sem internet) NAO cai aqui: propaga para o cache offline de sempre. */
 function fetchLogins(urlComAdmin, urlSemAdmin){
-  return fetchTimeout(urlComAdmin, { headers: headers() }, 5000)
+  return fetchTimeout(urlComAdmin, { headers: headers() }, 2500)
     .then(function(r){
       if(r.ok) return r.json();
-      return fetchTimeout(urlSemAdmin, { headers: headers() }, 5000)
+      return fetchTimeout(urlSemAdmin, { headers: headers() }, 2500)
         .then(function(r2){ if(!r2.ok) throw new Error("http " + r2.status); return r2.json(); });
     });
 }
@@ -1358,14 +1358,14 @@ function pedirReset(){
   if(nova.length < 4){ errEl.textContent = "A nova senha precisa ter ao menos 4 caracteres."; return; }
   var btn = $("mk-gate-fbtn");
   btn.disabled = true; btn.textContent = "Enviando...";
-  fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login", { headers: headers() }, 5000)
+  fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login", { headers: headers() }, 2500)
     .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
     .then(function(rows){
       if(!rows || !rows.length){ throw new Error("login-nao-encontrado"); }
       return sha256hex(login + "|" + nova);
     })
     .then(function(hash){
-      return fetchTimeout(SB_URL + "/rest/v1/reset_solicitacoes", { method: "POST", headers: headers(), body: JSON.stringify({ login: login, nova_senha_hash: hash, status: "pendente" }) }, 5000);
+      return fetchTimeout(SB_URL + "/rest/v1/reset_solicitacoes", { method: "POST", headers: headers(), body: JSON.stringify({ login: login, nova_senha_hash: hash, status: "pendente" }) }, 2500);
     })
     .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r; })
     .then(function(){
@@ -1396,7 +1396,7 @@ function main(){
     if(cOff.temLogin === true){ show("mk-gate-login"); return; }
     liberar(); return;
   }
-  fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 5000)
+  fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 2500)
     .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
     .then(function(rows){ return !!(rows && rows[0] && rows[0].travado === true); })
     .catch(function(){ return null; })
@@ -1477,7 +1477,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">GT</div>
         <div class="brand-text">
-          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v7</span></h1>
+          <h1 class="brand-title">GeoTag Studio PRO <span class="mk-version-badge">v8</span></h1>
           <p class="brand-sub">Editor Canvas • Carimbo Transparente • Logo • JPEG &amp; PDF • Funciona offline após instalar</p>
         </div>
       </div>
@@ -4264,5 +4264,59 @@ if (navigator.storage && navigator.storage.persist) {
 </script>
 <script>window.MK_FACE_AUTH={system:"geosnap",systemName:"GeoSnap",alwaysShow:false}</script>
 <script src="mk-face-auth.js" defer></script>
+<script>/* MK acesso rapido: nunca spinner infinito (timeout 2500ms).
+   Se a Central demorar, cai para cache/sessao/login-senha.
+   Trava real preservada: cache travado ou resposta tardia travado=true
+   continua mostrando Sistema travado (MA Viana nao e liberado). */
+(function(){
+var CODIGOS=["geosnap"];
+function ls(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+function travadoCache(){
+ for(var i=0;i<CODIGOS.length;i++){var c=CODIGOS[i];
+  var t=ls("mk-trava-"+c); if(t&&t.travado===true)return true;
+  try{if(localStorage.getItem(c+"-travado")==="1")return true}catch(e){}
+ } return false;
+}
+function sessaoOk(){
+ for(var i=0;i<CODIGOS.length;i++){var s=ls("mk-sessao-"+CODIGOS[i]);
+  if(s&&s.nome&&s.exp&&Date.now()<s.exp)return true;} return false;
+}
+function visivel(el){return el&&el.style.display!=="none"&&getComputedStyle(el).display!=="none"}
+function barra(box,texto){
+ if(!box||box.querySelector(".mk-acesso-fallback"))return;
+ var d=document.createElement("div");d.className="mk-acesso-fallback";
+ d.style.cssText="margin-top:14px;display:flex;flex-direction:column;gap:10px;align-items:center";
+ d.innerHTML="<p style='margin:0'>"+texto+"</p>"+
+  "<button type='button' class='mk-acesso-retry' style='padding:12px 22px;border-radius:10px;border:0;font-weight:700;cursor:pointer'>Tentar de novo</button>";
+ box.appendChild(d);
+ d.querySelector(".mk-acesso-retry").addEventListener("click",function(){location.reload()});
+}
+function fallback(){
+ var gate=document.getElementById("mk-gate");
+ var check=document.getElementById("mk-gate-check");
+ var locked=document.getElementById("mk-gate-locked");
+ var login=document.getElementById("mk-gate-login");
+ if(gate&&visivel(gate)&&check&&visivel(check)){
+   if(travadoCache()){ /* trava conhecida: nao libera */
+     check.style.display="none"; if(locked)locked.style.display="";
+     barra(locked,"Se o administrador ja destravou na Central, toque em Tentar de novo.");
+     return;
+   }
+   if(sessaoOk()){gate.style.display="none";return;}
+   check.style.display="none";
+   if(login){login.style.display="";
+     barra(login,"A Central demorou para responder. Entre com login e senha (ou pelo rosto cadastrado).");
+     var u=document.getElementById("mk-gate-user"); if(u)try{u.focus()}catch(e){}
+   }else{gate.style.display="none";} /* senha interna do sistema continua valendo */
+   return;
+ }
+ var trava=document.getElementById("travaCentral");
+ if(trava&&visivel(trava)){
+   barra(trava,"Se o administrador ja destravou na Central, toque em Tentar de novo.");
+ }
+}
+setTimeout(fallback,2500);
+})();
+</script>
 </body>
 </html>
